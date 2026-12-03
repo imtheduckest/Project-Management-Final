@@ -1,0 +1,37 @@
+<html><head><meta charset='utf-8'><style>
+body{margin:0;background:#fff;font-family:'Liberation Sans',Arial,sans-serif;font-size:14px;color:#222}
+.frame{width:900px;border:3px solid #333;margin:14px;position:relative;background:#fafafa}
+.hdr{background:#d9d9d9;border-bottom:2px solid #333;padding:10px 16px;font-weight:bold;display:flex;justify-content:space-between}
+.tabs{display:flex;gap:6px;padding:8px 16px 0;border-bottom:2px solid #333;background:#eee}
+.tab{border:2px solid #333;border-bottom:none;padding:6px 14px;background:#fff}
+.tab.on{background:#bdbdbd;font-weight:bold}
+.body{padding:16px;position:relative}
+.box{border:2px solid #333;background:#fff;padding:8px 10px;margin-bottom:10px;position:relative}
+.gray{background:#e4e4e4}
+.row{display:flex;gap:10px;margin-bottom:10px;align-items:stretch}
+.grow{flex:1}
+.btn{position:relative;border:2px solid #333;background:#bdbdbd;padding:8px 16px;font-weight:bold;text-align:center}
+.chip{border:2px solid #333;border-radius:14px;padding:3px 10px;font-size:12px;background:#fff}
+.small{font-size:12px;color:#555}
+.n{position:absolute;top:-10px;left:-10px;width:22px;height:22px;border-radius:50%;background:#c0392b;color:#fff;font-weight:bold;font-size:13px;display:grid;place-items:center;z-index:5}
+.line{height:8px;background:#bbb;margin:6px 0;border-radius:2px}
+table{border-collapse:collapse;width:100%}td,th{border:2px solid #333;padding:5px 8px;text-align:left;background:#fff}
+</style></head><body>
+<div class='frame'>
+ <div class='hdr'><span>[SDU] Process Knowledge Hub</span><span class='small'>Administration</span></div>
+ <div class='tabs'><div class='tab'>Ask</div><div class='tab'>Search documents</div><div class='tab on'>Admin</div></div>
+ <div class='body'>
+  <div class='box'>
+   <div class='row'><div class='box grow'><span class='n'>1</span>Admin token ******</div><div class='btn'><span class='n'>2</span>Load analytics</div></div>
+   <div class='row'><div class='box grow gray'><span class='n'>3</span>Questions: N</div><div class='box grow gray'>Answered: %</div><div class='box grow gray'>Helpful: %</div><div class='box grow gray'>Avg time</div></div>
+   <table><tr><th>Top questions</th><th>Times</th></tr><tr><td>...</td><td>..</td></tr></table><br>
+   <table><tr><th><span style='color:#c0392b'><b>4</b></span> Unanswered questions</th><th>When</th></tr><tr><td>...</td><td>..</td></tr></table>
+   <div class='small' style='margin-top:6px'>Error message area (wrong token)  <b style='color:#c0392b'>5</b></div>
+  </div>
+  <div class='box'><b>Add a document</b>
+   <div class='row'><div class='box grow'><span class='n'>6</span>Title</div><div class='box grow'>Category</div></div>
+   <div class='box'>Source URL</div>
+   <div class='box' style='height:60px'><span class='n'>7</span>Text with "## Heading" sections</div>
+   <div class='btn' style='display:inline-block'><span class='n'>8</span>Add and re-index</div></div>
+ </div>
+</div></body></html>

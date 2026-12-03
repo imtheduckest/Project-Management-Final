@@ -1,0 +1,38 @@
+digraph G {
+  graph [rankdir=TB, fontname="Liberation Sans", fontsize=11, nodesep=0.45, ranksep=0.55, compound=true, pad=0.2];
+  node  [fontname="Liberation Sans", fontsize=10, shape=box, style="filled,rounded", fillcolor="#dff0d8", color="#5b8c3a", penwidth=1.2];
+  edge  [fontname="Liberation Sans", fontsize=9, color="#1f2d6b", fontcolor="#1f2d6b"];
+
+  user [label="User\n(student / staff / administrator)", shape=ellipse, fillcolor="#fde2e2", color="#c0392b"];
+
+  subgraph cluster_sys {
+    label="SDU Process Knowledge Hub (single deployable service)"; labeljust=l; style="dashed"; color="#5b8c3a"; fontcolor="#1f2d6b";
+    web  [label="«Component»\nWeb UI\nHTML + CSS + JavaScript\n(Ask / Search / Admin)"];
+    api  [label="«Component»\nREST API (FastAPI)\n/api/ask  /api/search  /api/documents\n/api/feedback  /api/admin/*"];
+    qp   [label="«Component»\nQuery Processor\nlanguage detection (EN/RU)\nRU→EN lexicon, stop-words, stemming"];
+    ret  [label="«Component»\nHybrid Retriever\nBM25 + char n-gram TF-IDF + LSA\nfused score = confidence"];
+    qa   [label="«Component»\nAnswer Builder\nextractive answer with [n] citations,\nrefuses below threshold"];
+    ing  [label="«Component»\nIngestion Service\nMarkdown → sections → chunks\nre-index on admin upload"];
+    ana  [label="«Component»\nAnalytics & Feedback\nquery log, answered rate, unanswered list"];
+    auth [label="«Component»\nAdmin Guard\nX-Admin-Token check", fillcolor="#e8e8f8", color="#555599"];
+    db   [label="SQLite\ncategory, document, chunk,\nquery_log, feedback", shape=cylinder, fillcolor="#dff0d8"];
+    files[label="Markdown corpus\n(data/docs/*.md)\n13 SDU documents", shape=cylinder, fillcolor="#dff0d8"];
+  }
+  llm [label="Anthropic API (optional)\nused only if ANTHROPIC_API_KEY is set", style="filled,rounded,dashed", fillcolor="#fff6d6", color="#b38600"];
+  sdu [label="Official SDU web pages\n(sources, linked in citations)", style="filled,rounded,dashed", fillcolor="#fff6d6", color="#b38600"];
+
+  user -> web [label="HTTPS\n<<HTML>>"];
+  web -> api  [label="HTTP\n<<JSON>>"];
+  api -> auth [label="admin routes"];
+  api -> qp   [label="question"];
+  qp  -> ret  [label="tokens"];
+  ret -> qa   [label="top-k chunks"];
+  qa  -> llm  [label="HTTPS <<JSON>>\n(optional)", style=dashed];
+  api -> ana  [label="log / feedback"];
+  ana -> db   [label="SQL"];
+  ret -> db   [label="load chunks", dir=back];
+  api -> ing  [label="new document"];
+  ing -> files[label="file I/O"];
+  ing -> db   [label="SQL"];
+  user -> sdu [label="follows source links", style=dashed, constraint=false];
+}

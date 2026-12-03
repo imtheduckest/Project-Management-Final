@@ -1,0 +1,37 @@
+# Python bytecode & cache
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# SQLite database (создаётся автоматически при запуске)
+*.db
+*.sqlite
+*.sqlite3
+data/hub.db
+
+# Testing & coverage (pytest / Playwright)
+.pytest_cache/
+.coverage
+htmlcov/
+test-results/
+playwright-report/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

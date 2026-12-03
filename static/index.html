@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDU Process Knowledge Hub</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">SDU</div>
+    <div>
+      <h1>Process Knowledge Hub</h1>
+      <p>Ask about regulations, procedures, deadlines and services of SDU University</p>
+    </div>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="ask" id="tab-ask">Ask</button>
+    <button class="tab" data-tab="search" id="tab-search">Search documents</button>
+    <button class="tab" data-tab="admin" id="tab-admin">Admin</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ASK -->
+  <section id="panel-ask" class="panel">
+    <form id="ask-form" class="searchbar">
+      <input id="ask-input" type="text" maxlength="500" autocomplete="off"
+             placeholder="Ask a question, for example: How do I apply for an FX retake exam?" aria-label="Your question">
+      <select id="ask-category" aria-label="Category"><option value="">All categories</option></select>
+      <button type="submit" id="ask-btn" class="primary">Ask</button>
+    </form>
+    <div id="chips" class="chips"></div>
+    <div id="answer-area"></div>
+  </section>
+
+  <!-- SEARCH -->
+  <section id="panel-search" class="panel hidden">
+    <form id="search-form" class="searchbar">
+      <input id="search-input" type="text" maxlength="200" autocomplete="off"
+             placeholder="Search in documents: scholarship, calendar, certificate..." aria-label="Search query">
+      <select id="search-category" aria-label="Category filter"><option value="">All categories</option></select>
+      <button type="submit" id="search-btn" class="primary">Search</button>
+    </form>
+    <div id="search-results"></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="panel-admin" class="panel hidden">
+    <div class="card">
+      <label for="admin-token">Admin token</label>
+      <div class="row">
+        <input id="admin-token" type="password" placeholder="X-Admin-Token">
+        <button id="load-analytics" class="primary">Load analytics</button>
+      </div>
+      <div id="analytics"></div>
+    </div>
+    <div class="card">
+      <h2>Add a document</h2>
+      <label for="doc-title">Title</label><input id="doc-title" type="text">
+      <label for="doc-category">Category</label><input id="doc-category" type="text" placeholder="e.g. Student services">
+      <label for="doc-url">Source URL</label><input id="doc-url" type="text" placeholder="https://sdu.edu.kz/...">
+      <label for="doc-body">Text (use "## Heading" lines to make sections)</label>
+      <textarea id="doc-body" rows="6"></textarea>
+      <button id="add-doc" class="primary">Add and re-index</button>
+      <div id="admin-msg" class="msg"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Answers are built only from the listed sources. Always confirm important decisions with the Student Service Center (ssc@sdu.edu.kz).</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
