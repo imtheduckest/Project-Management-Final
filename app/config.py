@@ -34,4 +34,4 @@ class Settings:
     def llm_model_name(self) -> str:
         if self.llm_model:
             return self.llm_model
-        return "gemini-2.5-flash-lite" if self.llm_provider == "gemini" else "claude-sonnet-5-5"
+        return "gemini-3.5-flash-lite" if self.llm_provider == "gemini" else "claude-sonnet-5-5"

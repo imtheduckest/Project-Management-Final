@@ -28,7 +28,7 @@ python scripts/e2e_ui.py       # browser walkthrough of every user task + screen
 | DB_PATH / DOCS_DIR | data/hub.db / data/docs | SQLite file and the folder with Markdown documents |
 | GEMINI_API_KEY | unset | Google Gemini answers (preferred when set) |
 | ANTHROPIC_API_KEY | unset | Claude answers (used when no Gemini key) |
-| LLM_MODEL | gemini-2.5-flash-lite / claude-sonnet-5-5 | model name override |
+| LLM_MODEL | gemini-3.5-flash-lite / claude-sonnet-5-5 | model name override |
 | RATE_LIMIT_PER_MIN | 20 | questions per minute per IP address (0 = off) |
 
 ## Deploy (Render, free)

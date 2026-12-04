@@ -118,9 +118,9 @@ def test_ut_llm_4_gemini_request_format(monkeypatch, retriever):
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
     hits = retriever.search("FX retake", top_k=3)
-    answer, used, generated = qa.llm_answer("FX?", hits, "secret", "gemini-2.5-flash-lite", provider="gemini")
+    answer, used, generated = qa.llm_answer("FX?", hits, "secret", "gemini-3.5-flash-lite", provider="gemini")
     assert generated and answer.startswith("Yes")
-    assert captured["url"].endswith("/models/gemini-2.5-flash-lite:generateContent")
+    assert captured["url"].endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert captured["key"] == "secret" and "SOURCES" in captured["body"]["contents"][0]["parts"][0]["text"]
 
 
