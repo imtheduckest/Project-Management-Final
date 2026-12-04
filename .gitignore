@@ -37,3 +37,6 @@ playwright-report/
 Thumbs.db
 # Raw downloaded source PDFs (re-download with scripts/fetch_sources.sh)
 data/raw/*.pdf
+
+# Documentation build: test results are regenerated on every build
+docs_build/pytest.xml

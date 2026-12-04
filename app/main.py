@@ -152,6 +152,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.get("/api/health")
     def health():
+        """Service status: number of documents and chunks, LLM provider and sign-in settings."""
         n_docs = conn.execute("SELECT COUNT(*) AS n FROM document").fetchone()["n"]
         return {
             "status": "ok", "documents": n_docs, "chunks": state["n_chunks"],
@@ -162,6 +163,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
     # ---------- accounts (sign-in with the SDU Google account) ----------
     @app.post("/api/auth/google")
     def sign_in(req: GoogleSignIn, request: Request, response: Response):
+        """Sign in with a Google ID token of an SDU account; sets the session cookie."""
         if not settings.google_client_id:
             raise HTTPException(status_code=503, detail="Sign-in is not configured")
         try:
@@ -186,17 +188,20 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.post("/api/auth/logout")
     def sign_out(response: Response):
+        """Sign out: deletes the session cookie."""
         response.delete_cookie(auth.SESSION_COOKIE, path="/")
         return {"status": "signed out"}
 
     @app.get("/api/me")
     def me(request: Request):
+        """The signed-in user (name, e-mail, admin flag) or null."""
         user = current_user(request)
         return {**user, "is_admin": is_admin(user)} if user else None
 
     # ---------- conversation history of a signed-in user ----------
     @app.get("/api/conversations")
     def list_conversations(request: Request):
+        """Conversation history of the signed-in user, newest first."""
         user = require_user(request)
         rows = conn.execute(
             "SELECT id, title, turns_json, updated_at FROM conversation WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50",
@@ -207,6 +212,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.put("/api/conversations/{conv_id}")
     def save_conversation(conv_id: str, conv: ConversationIn, request: Request):
+        """Create or update one conversation of the signed-in user."""
         user = require_user(request)
         if not (1 <= len(conv_id) <= 40) or not conv_id.replace("-", "").isalnum():
             raise HTTPException(status_code=422, detail="Bad conversation id")
@@ -224,6 +230,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.delete("/api/conversations")
     def clear_conversations(request: Request):
+        """Delete the whole conversation history of the signed-in user."""
         user = require_user(request)
         conn.execute("DELETE FROM conversation WHERE user_id = ?", (user["id"],))
         conn.commit()
@@ -231,10 +238,12 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.get("/api/faq")
     def faq():
+        """Frequently asked questions grouped by topic, in English, Russian and Kazakh."""
         return FAQ
 
     @app.get("/api/categories")
     def categories():
+        """Document categories with the number of documents in each."""
         rows = conn.execute(
             """SELECT g.name, COUNT(d.id) AS documents FROM category g
                LEFT JOIN document d ON d.category_id = g.id GROUP BY g.id ORDER BY g.name"""
@@ -243,10 +252,12 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.get("/api/suggestions")
     def suggestions():
+        """Ready-made example questions for the home screen."""
         return SUGGESTED_QUESTIONS
 
     @app.get("/api/documents")
     def documents(category: str | None = None):
+        """List of all documents in the knowledge base."""
         sql = """SELECT d.slug, d.title, g.name AS category, d.source_url, d.updated_at
                  FROM document d JOIN category g ON g.id = d.category_id"""
         params: tuple = ()
@@ -257,6 +268,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.get("/api/documents/{slug}")
     def document(slug: str):
+        """Full text of one document with its official source link."""
         row = conn.execute(
             """SELECT d.slug, d.title, g.name AS category, d.source_url, d.source_note, d.body, d.updated_at
                FROM document d JOIN category g ON g.id = d.category_id WHERE d.slug = ?""",
@@ -268,6 +280,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.get("/api/search")
     def search(q: str = Query(min_length=2, max_length=200), category: str | None = None, limit: int = Query(5, ge=1, le=20)):
+        """Hybrid document search with an optional category filter."""
         hits = state["retriever"].search(expand_query(q), top_k=limit, category=category)
         return [
             {
@@ -281,6 +294,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.post("/api/ask")
     def ask(req: AskRequest, request: Request):
+        """Answer a question from the documents, with numbered citations, or refuse when no source is reliable."""
         check_rate_limit(request)
         started = time.perf_counter()
         language = detect_language(req.query)
@@ -326,6 +340,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.post("/api/feedback", status_code=201)
     def feedback(req: FeedbackRequest):
+        """Store a helpful / not helpful rating and an optional comment for an answer."""
         if not conn.execute("SELECT 1 FROM query_log WHERE id = ?", (req.query_id,)).fetchone():
             raise HTTPException(status_code=404, detail="Unknown query_id")
         conn.execute(
@@ -337,6 +352,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.post("/api/admin/documents", status_code=201)
     def add_document(doc: NewDocument, request: Request, x_admin_token: str | None = Header(default=None)):
+        """Add or replace a document (admin); it is searchable immediately."""
         require_admin(x_admin_token, request)
         slug = ingest.slugify(doc.title)
         path = Path(settings.docs_dir) / f"{slug}.md"
@@ -352,6 +368,7 @@ def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
 
     @app.get("/api/admin/analytics")
     def analytics(request: Request, x_admin_token: str | None = Header(default=None)):
+        """Usage analytics (admin): questions, answered rate, unanswered questions, feedback, users."""
         require_admin(x_admin_token, request)
         total = conn.execute("SELECT COUNT(*) AS n FROM query_log").fetchone()["n"]
         answered = conn.execute("SELECT COUNT(*) AS n FROM query_log WHERE answered = 1").fetchone()["n"]

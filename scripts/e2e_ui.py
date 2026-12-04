@@ -4,6 +4,7 @@ and saves screenshots to docs_build/img. Run: python scripts/e2e_ui.py"""
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from app import auth  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 IMG = ROOT / "docs_build" / "img"
 IMG.mkdir(parents=True, exist_ok=True)
@@ -20,7 +24,11 @@ PORT = int(os.environ.get("E2E_PORT", "8799"))
 URL = f"http://127.0.0.1:{PORT}"
 TOKEN = "e2e-token"
 
-env = dict(os.environ, DB_PATH=str(Path(tempfile.mkdtemp()) / "e2e.db"), ADMIN_TOKEN=TOKEN, RATE_LIMIT_PER_MIN="0")
+SECRET = "e2e-session-secret"
+DB = Path(tempfile.mkdtemp()) / "e2e.db"
+# a dummy OAuth client id turns the sign-in screen on; the Google popup itself is not automated, a signed session is used
+env = dict(os.environ, DB_PATH=str(DB), ADMIN_TOKEN=TOKEN, RATE_LIMIT_PER_MIN="0", SESSION_SECRET=SECRET,
+           GOOGLE_CLIENT_ID="e2e-client.apps.googleusercontent.com")
 env.pop("GEMINI_API_KEY", None)  # the walkthrough checks the extractive mode, so it is repeatable and offline
 env.pop("ANTHROPIC_API_KEY", None)
 # the e2e run adds a document, so it works on a copy of the corpus
@@ -220,9 +228,34 @@ try:
         ok = bot.locator(".sources").count() == 1 and "Dormitory check-in" in bot.locator(".sources").inner_text()
         record("US3.1", "Add a document and find it by a question", 7, t, ok, "new document is cited in the answer")
 
+        # US1.11 account: the sign-in screen offers the SDU Google account; a signed-in student sees the profile and signs out
+        t = time.perf_counter()
+        tap_tab(page, "home")
+        page.click(".hero [data-view='account']")
+        page.wait_for_selector("#account-out:not(.hidden)")
+        page.wait_for_timeout(1500)  # Google button script
+        shot(page, "ui_account_signin")
+        con = sqlite3.connect(DB)
+        uid = con.execute("INSERT INTO app_user (google_sub, email, name) VALUES ('e2e', '240100000@sdu.edu.kz', "
+                          "'Test Student')").lastrowid
+        con.commit()
+        con.close()
+        ctx.add_cookies([{"name": auth.SESSION_COOKIE, "value": auth.sign_session(uid, SECRET), "url": URL}])
+        page.goto(URL + "/#account")
+        page.reload()  # a hash-only navigation does not reload the page
+        page.wait_for_selector("#account-in:not(.hidden)")
+        ok = "Test Student" in page.inner_text("#profile-name")
+        shot(page, "ui_account_profile")
+        page.click("#logout-btn")
+        page.wait_for_selector("#view-home:visible")
+        ok = ok and page.evaluate("fetch('/api/me').then(r => r.json())") is None
+        record("US1.11", "See the profile after signing in and sign out", 2, t, ok,
+               "name and e-mail are shown; after sign-out the session is gone and the home screen opens")
+
         # desktop layout screenshot for the documentation
         desk = browser.new_page(viewport={"width": 1280, "height": 800})
         desk.add_init_script("localStorage.setItem('hub.lang', 'ru')")
+        desk.route("https://accounts.google.com/**", lambda route: route.abort())  # its web fonts stall the screenshot
         desk.goto(URL)
         desk.wait_for_selector("#popular .list-item")
         desk.wait_for_timeout(800)

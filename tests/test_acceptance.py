@@ -95,7 +95,7 @@ def test_us3_2_administrator_sees_analytics(client):
 
 def test_us3_3_admin_functions_are_protected(client):
     # Given a user without the token
-    # When he tries to add a document or open analytics
+    # When they try to add a document or open analytics
     r1 = client.post("/api/admin/documents", json={"title": "Hack", "category": "X1", "source_url": "https://x.y",
                                                    "body": "## A\nSome long enough body text here."})
     r2 = client.get("/api/admin/analytics")

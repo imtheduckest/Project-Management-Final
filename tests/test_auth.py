@@ -61,6 +61,10 @@ def test_ut_auth_2_only_verified_sdu_accounts_are_accepted():
 
 # ---------- API / acceptance tests ----------
 def test_at_auth_3_student_signs_in_sees_profile_and_signs_out(client_padded):
+    # Story: US1.11
+    # Given a student with a verified @sdu.edu.kz Google account
+    # When the student signs in
+    # Then the profile shows the name, the session cookie is HttpOnly, and after signing out the session is gone
     c = client_padded
     assert c.get("/api/me").json() is None
     r = sign_in(c)
@@ -72,6 +76,10 @@ def test_at_auth_3_student_signs_in_sees_profile_and_signs_out(client_padded):
 
 
 def test_at_auth_4_personal_gmail_and_foreign_tokens_are_refused(client_padded):
+    # Story: US1.11
+    # Given a personal Gmail account, a token of another app, an expired or a forged token
+    # When it is used to sign in
+    # Then sign-in is refused (403 for a non-SDU account, 401 otherwise) and nobody is signed in
     assert sign_in(client_padded, "gmail").status_code == 403
     assert sign_in(client_padded, "other-app").status_code == 401
     assert sign_in(client_padded, "expired").status_code == 401
@@ -80,11 +88,19 @@ def test_at_auth_4_personal_gmail_and_foreign_tokens_are_refused(client_padded):
 
 
 def test_at_auth_5_anonymous_students_can_still_ask(client_padded):
+    # Story: US1.1
+    # Given sign-in is enabled
+    # When a student who did not sign in asks a question
+    # Then the question is answered as before (sign-in is optional)
     r = client_padded.post("/api/ask", json={"query": "How do I retake FX?"})
     assert r.status_code == 200 and r.json()["answered"]
 
 
 def test_at_auth_6_history_is_saved_in_the_account_and_private(client_padded, settings, padded_tokens):
+    # Story: US1.10
+    # Given a signed-in student
+    # When a conversation is saved
+    # Then it comes back from the account, another student does not see it, and it can be deleted
     c = client_padded
     assert c.get("/api/conversations").status_code == 401
     sign_in(c)
@@ -101,6 +117,10 @@ def test_at_auth_6_history_is_saved_in_the_account_and_private(client_padded, se
 
 
 def test_at_auth_7_admin_email_opens_analytics_without_token(client_padded):
+    # Story: US3.3
+    # Given ADMIN_EMAILS lists the administrator's e-mail
+    # When a student and then the administrator sign in and open the analytics
+    # Then only the administrator gets it, and the admin token still works without an account
     c = client_padded
     sign_in(c)
     assert c.get("/api/admin/analytics").status_code == 401

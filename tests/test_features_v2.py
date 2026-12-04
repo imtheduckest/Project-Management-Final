@@ -20,7 +20,11 @@ def test_ut_lang_2_kazakh_words_are_expanded_to_english():
 
 
 def test_at_lang_3_kazakh_question_is_answered_with_kazakh_fallback_text(client):
+    # Story: US1.8
+    # Given a student who writes in Kazakh
+    # When the student asks which grade keeps the scholarship
     r = client.post("/api/ask", json={"query": "Шәкіртақыны сақтау үшін қандай баға керек?"}).json()
+    # Then Kazakh is detected and the answer cites a scholarship document
     assert r["language"] == "kk" and r["answered"]
     assert r["citations"][0]["category"] == "Scholarships and payments"
 
@@ -40,6 +44,10 @@ def test_api_faq_1_has_categories_with_questions_in_three_languages(client):
 
 
 def test_at_faq_2_every_english_faq_question_is_answered_with_a_source(client):
+    # Story: US1.9
+    # Given the FAQ catalogue
+    # When the student taps any FAQ question
+    # Then the question is answered and the answer cites at least one source
     for cat in client.get("/api/faq").json():
         for q in cat["questions"]:
             r = client.post("/api/ask", json={"query": q["en"]}).json()
@@ -61,6 +69,10 @@ def test_at_docs_1_handbook_facts_are_found(client):
 
 # ---------- follow-up questions ----------
 def test_at_followup_1_short_follow_up_uses_the_previous_question(client):
+    # Story: US1.7
+    # Given the student asked "Who can get academic leave?"
+    # When the student asks the short follow-up "and for paid students?"
+    # Then the follow-up is answered from the academic-leave document
     first = "Who can get academic leave?"
     r = client.post("/api/ask", json={"query": "and for paid students?", "history": [{"q": first, "a": "..."}]}).json()
     assert r["answered"] and r["citations"][0]["slug"] == "academic-leave-expulsion"

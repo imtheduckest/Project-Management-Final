@@ -3,7 +3,7 @@
     "story": "US1.5",
     "task": "Start with a suggested question",
     "actions": 1,
-    "seconds": 0.93,
+    "seconds": 0.87,
     "success": true,
     "success_criteria": "answer with at least one source appears after one tap"
   },
@@ -11,7 +11,7 @@
     "story": "US1.1",
     "task": "Ask a question in natural language",
     "actions": 2,
-    "seconds": 0.71,
+    "seconds": 0.69,
     "success": true,
     "success_criteria": "answer contains 3.5 and cites a document"
   },
@@ -19,7 +19,7 @@
     "story": "US1.2",
     "task": "Check the source passage of the answer",
     "actions": 1,
-    "seconds": 0.06,
+    "seconds": 0.03,
     "success": true,
     "success_criteria": "passage, section and official link are shown"
   },
@@ -27,7 +27,7 @@
     "story": "US1.6",
     "task": "Rate the answer",
     "actions": 1,
-    "seconds": 0.23,
+    "seconds": 0.14,
     "success": true,
     "success_criteria": "thank-you message is shown"
   },
@@ -35,7 +35,7 @@
     "story": "US1.3",
     "task": "Ask a question in Russian",
     "actions": 2,
-    "seconds": 0.85,
+    "seconds": 0.69,
     "success": true,
     "success_criteria": "answer mentions Kaspi and cites a payment document"
   },
@@ -43,7 +43,7 @@
     "story": "US1.7",
     "task": "Ask a follow-up question",
     "actions": 4,
-    "seconds": 1.44,
+    "seconds": 1.36,
     "success": true,
     "success_criteria": "follow-up is answered from the academic-leave document"
   },
@@ -59,7 +59,7 @@
     "story": "US1.8",
     "task": "Use the hub in Kazakh",
     "actions": 3,
-    "seconds": 2.16,
+    "seconds": 1.68,
     "success": true,
     "success_criteria": "Kazakh question is answered with a scholarship source"
   },
@@ -67,7 +67,7 @@
     "story": "US1.4",
     "task": "Search documents with a category filter",
     "actions": 3,
-    "seconds": 1.0,
+    "seconds": 0.97,
     "success": true,
     "success_criteria": "results belong to the chosen category"
   },
@@ -75,7 +75,7 @@
     "story": "US2.2",
     "task": "Open the full text of a document",
     "actions": 2,
-    "seconds": 0.97,
+    "seconds": 0.94,
     "success": true,
     "success_criteria": "full original text and source link are shown"
   },
@@ -99,7 +99,7 @@
     "story": "US3.3",
     "task": "Admin functions reject a wrong token",
     "actions": 4,
-    "seconds": 2.82,
+    "seconds": 2.83,
     "success": true,
     "success_criteria": "error message, no data shown"
   },
@@ -107,7 +107,7 @@
     "story": "US3.2",
     "task": "View analytics and unanswered questions",
     "actions": 2,
-    "seconds": 0.06,
+    "seconds": 0.05,
     "success": true,
     "success_criteria": "metrics and the unanswered question are listed"
   },
@@ -115,8 +115,16 @@
     "story": "US3.1",
     "task": "Add a document and find it by a question",
     "actions": 7,
-    "seconds": 2.72,
+    "seconds": 2.68,
     "success": true,
     "success_criteria": "new document is cited in the answer"
+  },
+  {
+    "story": "US1.11",
+    "task": "See the profile after signing in and sign out",
+    "actions": 2,
+    "seconds": 5.98,
+    "success": true,
+    "success_criteria": "name and e-mail are shown; after sign-out the session is gone and the home screen opens"
   }
 ]

@@ -3,6 +3,11 @@
 AI-powered knowledge service for SDU University: students and staff ask questions in natural language
 (English, Russian or Kazakh) and get answers built **only** from official documents, with links to the sources.
 
+Full project documentation (requirements, architecture, data model, UI, code, testing, maintenance):
+[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md); the Word version is `docs_build/Project_documentation.docx`.
+Rebuild both after changes with `python scripts/build_docs.py` (generated tables, diagrams and test results are refreshed
+automatically; see Appendix A of the documentation).
+
 ## Run locally
 ```bash
 pip install -r requirements-dev.txt     # runtime + test tools (requirements.txt = runtime only)
