@@ -1,8 +1,11 @@
 """Question answering over retrieved chunks. Every answer is built only from the sources and cites them."""
+import logging
 import re
 
 from .ingest import SENTENCE_SPLIT
 from .retrieval import Hit, tokenize
+
+log = logging.getLogger("uvicorn.error")
 
 FALLBACKS = {
     "en": (
@@ -127,8 +130,15 @@ def llm_answer(
         used = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(hits[:4])})
         if text and used:
             return text, used, True
-    except Exception:  # network error, missing package, quota ... -> extractive fallback
-        pass
+        log.warning("LLM answer had no citations, using the extractive answer")
+    except Exception as exc:  # network error, missing package, quota ... -> extractive fallback
+        detail = ""
+        if hasattr(exc, "read"):  # urllib HTTPError: the API explains the problem in the body (never contains the key)
+            try:
+                detail = exc.read().decode("utf-8", "replace")[:500]
+            except Exception:
+                pass
+        log.warning("LLM call failed (%s): %s %s", provider, exc, detail)
     answer, used = extractive_answer(query, hits)
     return EXTRACTIVE_NOTE.get(language, "") + answer, used, False
 
