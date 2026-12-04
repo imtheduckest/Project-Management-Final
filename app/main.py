@@ -1,8 +1,9 @@
 """FastAPI application: REST API + static web interface of the SDU Knowledge Hub."""
 import time
+from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -94,6 +95,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     reindex()
 
+    recent_asks: dict[str, deque] = defaultdict(deque)
+
+    def check_rate_limit(request: Request) -> None:
+        """Sliding one-minute window per client IP; behind a proxy the first X-Forwarded-For address is used."""
+        if settings.rate_limit_per_min <= 0:
+            return
+        forwarded = request.headers.get("x-forwarded-for", "")
+        ip = forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+        now = time.monotonic()
+        window = recent_asks[ip]
+        while window and now - window[0] > 60:
+            window.popleft()
+        if len(window) >= settings.rate_limit_per_min:
+            raise HTTPException(status_code=429, detail="Too many questions, please wait a minute")
+        window.append(now)
+        if len(recent_asks) > 10000:  # forget idle clients so memory stays bounded
+            for key in [k for k, v in recent_asks.items() if not v or now - v[-1] > 60]:
+                del recent_asks[key]
+
     def require_admin(token: str | None) -> None:
         if token != settings.admin_token:
             raise HTTPException(status_code=401, detail="Invalid or missing admin token")
@@ -157,7 +177,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ]
 
     @app.post("/api/ask")
-    def ask(req: AskRequest):
+    def ask(req: AskRequest, request: Request):
+        check_rate_limit(request)
         started = time.perf_counter()
         language = detect_language(req.query)
         history = [turn.model_dump() for turn in req.history]

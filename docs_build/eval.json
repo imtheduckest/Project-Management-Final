@@ -5,8 +5,8 @@
   "correct_source_cited": 0.918,
   "unanswerable_questions": 12,
   "correctly_refused": 0.917,
-  "median_latency_ms": 1.9,
-  "p95_latency_ms": 2.2,
+  "median_latency_ms": 2.2,
+  "p95_latency_ms": 2.6,
   "failures": [
     {
       "q": "When does the scholarship restart after summer retakes?",

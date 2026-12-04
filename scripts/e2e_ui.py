@@ -20,7 +20,7 @@ PORT = int(os.environ.get("E2E_PORT", "8799"))
 URL = f"http://127.0.0.1:{PORT}"
 TOKEN = "e2e-token"
 
-env = dict(os.environ, DB_PATH=str(Path(tempfile.mkdtemp()) / "e2e.db"), ADMIN_TOKEN=TOKEN)
+env = dict(os.environ, DB_PATH=str(Path(tempfile.mkdtemp()) / "e2e.db"), ADMIN_TOKEN=TOKEN, RATE_LIMIT_PER_MIN="0")
 env.pop("GEMINI_API_KEY", None)  # the walkthrough checks the extractive mode, so it is repeatable and offline
 env.pop("ANTHROPIC_API_KEY", None)
 # the e2e run adds a document, so it works on a copy of the corpus

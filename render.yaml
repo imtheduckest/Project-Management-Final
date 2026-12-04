@@ -1,0 +1,20 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# New -> Blueprint -> pick this repository; Render builds the Dockerfile and redeploys on every push.
+services:
+  - type: web
+    name: sdu-knowledge-hub
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: feature/ui-redesign-gemini
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ADMIN_TOKEN
+        generateValue: true      # random admin password, visible in the Render dashboard -> Environment
+      - key: GEMINI_API_KEY
+        sync: false              # Render asks for the value on the first deploy; never commit the key
+      - key: RATE_LIMIT_PER_MIN
+        value: "20"
+      - key: DB_PATH
+        value: /tmp/hub.db

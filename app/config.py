@@ -14,6 +14,8 @@ class Settings:
     # Minimum fused retrieval score for the system to answer (otherwise it says "I do not know").
     min_confidence: float = field(default_factory=lambda: float(os.getenv("MIN_CONFIDENCE", "0.50")))
     top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "5")))
+    # Questions per minute allowed from one IP address (protects the free LLM quota on a public deployment).
+    rate_limit_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_PER_MIN", "20")))
     # Optional generative answers. Without a key the system uses the extractive answer builder.
     # Google Gemini (free tier) is preferred when GEMINI_API_KEY is set; Anthropic Claude is the alternative.
     gemini_api_key: str | None = field(default_factory=lambda: os.getenv("GEMINI_API_KEY"))

@@ -19,7 +19,7 @@ def docs_dir(tmp_path):
 
 @pytest.fixture()
 def settings(tmp_path, docs_dir):
-    return Settings(docs_dir=docs_dir, db_path=tmp_path / "test.db", admin_token="secret-test-token")
+    return Settings(docs_dir=docs_dir, db_path=tmp_path / "test.db", admin_token="secret-test-token", rate_limit_per_min=0)
 
 
 @pytest.fixture()

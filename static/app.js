@@ -22,7 +22,7 @@ const I18N = {
     m_total: "Всего вопросов", m_answered: "С ответом", m_helpful: "Полезных ответов", m_latency: "Среднее время",
     open_source: "Открыть источник", full_doc: "Весь документ", helpful: "Полезно", not_helpful: "Не полезно", copy: "Копировать", copied: "Скопировано",
     comment_ph: "Что не так? (необязательно)", send: "Отправить", thanks: "Спасибо за отзыв!",
-    verdict_yes: "ДА", verdict_no: "НЕТ", searching: "Ищу в документах…", error_net: "Сервер недоступен. Попробуйте ещё раз.",
+    verdict_yes: "ДА", verdict_no: "НЕТ", searching: "Ищу в документах…", error_net: "Сервер недоступен. Попробуйте ещё раз.", rate_limited: "Слишком много вопросов подряд. Подождите минуту.",
     followup_contact: "Куда обратиться?", followup_more: "Расскажи подробнее", mic_unsupported: "Голосовой ввод не поддерживается в этом браузере",
     doc_added: "Документ добавлен, индекс обновлён", footer_note: "Ответы строятся только из официальных документов SDU.",
     mode_llm: "AI-ответ", mode_extractive: "из документов", stat_docs: "{n} документов", stat_langs: "RU · KZ · EN", stat_ai: "AI-ответы",
@@ -47,7 +47,7 @@ const I18N = {
     m_total: "Барлық сұрақ", m_answered: "Жауап берілді", m_helpful: "Пайдалы жауаптар", m_latency: "Орташа уақыт",
     open_source: "Дереккөзді ашу", full_doc: "Толық құжат", helpful: "Пайдалы", not_helpful: "Пайдасыз", copy: "Көшіру", copied: "Көшірілді",
     comment_ph: "Не дұрыс емес? (міндетті емес)", send: "Жіберу", thanks: "Пікіріңізге рахмет!",
-    verdict_yes: "ИӘ", verdict_no: "ЖОҚ", searching: "Құжаттардан іздеп жатырмын…", error_net: "Сервер қолжетімсіз. Қайталап көріңіз.",
+    verdict_yes: "ИӘ", verdict_no: "ЖОҚ", searching: "Құжаттардан іздеп жатырмын…", error_net: "Сервер қолжетімсіз. Қайталап көріңіз.", rate_limited: "Сұрақтар тым көп. Бір минут күтіңіз.",
     followup_contact: "Қайда хабарласу керек?", followup_more: "Толығырақ айтшы", mic_unsupported: "Бұл браузерде дауыспен енгізу жоқ",
     doc_added: "Құжат қосылды, индекс жаңартылды", footer_note: "Жауаптар тек SDU ресми құжаттарынан құрылады.",
     mode_llm: "AI-жауап", mode_extractive: "құжаттардан", stat_docs: "{n} құжат", stat_langs: "RU · KZ · EN", stat_ai: "AI-жауаптар",
@@ -72,7 +72,7 @@ const I18N = {
     m_total: "Total questions", m_answered: "Answered", m_helpful: "Helpful answers", m_latency: "Average time",
     open_source: "Open source", full_doc: "Full document", helpful: "Helpful", not_helpful: "Not helpful", copy: "Copy", copied: "Copied",
     comment_ph: "What was wrong? (optional)", send: "Send", thanks: "Thanks for the feedback!",
-    verdict_yes: "YES", verdict_no: "NO", searching: "Searching the documents…", error_net: "Server unavailable. Try again.",
+    verdict_yes: "YES", verdict_no: "NO", searching: "Searching the documents…", error_net: "Server unavailable. Try again.", rate_limited: "Too many questions in a row. Please wait a minute.",
     followup_contact: "Whom should I contact?", followup_more: "Tell me more", mic_unsupported: "Voice input is not supported in this browser",
     doc_added: "Document added, index rebuilt", footer_note: "Answers are built only from official SDU documents.",
     mode_llm: "AI answer", mode_extractive: "from documents", stat_docs: "{n} documents", stat_langs: "RU · KZ · EN", stat_ai: "AI answers",
@@ -254,9 +254,9 @@ async function ask(q) {
     addBotMsg(r);
     state.chat.turns.push({ q, a: r.answer, mode: r.mode, citations: r.citations, answered: r.answered, query_id: r.query_id, latency_ms: r.latency_ms });
     saveConversation();
-  } catch {
+  } catch (err) {
     typing.remove();
-    addBotMsg({ answer: t("error_net"), citations: [], answered: false });
+    addBotMsg({ answer: t(err.status === 429 ? "rate_limited" : "error_net"), citations: [], answered: false });
   } finally {
     state.busy = false; $("#chat-send").disabled = false;
   }

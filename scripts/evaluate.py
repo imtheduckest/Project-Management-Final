@@ -72,7 +72,7 @@ UNANSWERABLE = [
     "Ертең Алматыда ауа райы қандай?", "Футболдан кім чемпион болды?",
 ]
 
-app = create_app(Settings(db_path=Path(tempfile.mkdtemp()) / "eval.db"))
+app = create_app(Settings(db_path=Path(tempfile.mkdtemp()) / "eval.db", rate_limit_per_min=0))
 client = TestClient(app)
 rows, latencies = [], []
 for question, slugs in ANSWERABLE:

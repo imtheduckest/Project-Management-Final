@@ -132,3 +132,17 @@ def test_api_pwa_1_manifest_and_service_worker_are_served_from_root(client):
     assert sw.status_code == 200 and "javascript" in sw.headers["content-type"]
     for icon in m.json()["icons"]:
         assert client.get(icon["src"]).status_code == 200
+
+
+# ---------- deployment ----------
+def test_api_rate_1_too_many_questions_from_one_ip_get_429(settings):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+
+    settings.rate_limit_per_min = 2
+    c = TestClient(create_app(settings))
+    headers = {"X-Forwarded-For": "10.0.0.1"}
+    codes = [c.post("/api/ask", json={"query": "FX retake"}, headers=headers).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    # another student is not affected
+    assert c.post("/api/ask", json={"query": "FX retake"}, headers={"X-Forwarded-For": "10.0.0.2"}).status_code == 200
