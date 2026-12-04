@@ -331,3 +331,32 @@ mark { background: var(--amber-soft); color: inherit; border-radius: 4px; paddin
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- account ---------- */
+.avatar-btn { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; background: rgba(255,255,255,.14); transition: transform .25s var(--spring), box-shadow .2s; }
+.avatar-btn:active { transform: scale(.9); }
+.avatar-btn svg { width: 20px; height: 20px; }
+.avatar-btn.signed { box-shadow: 0 0 0 2px var(--amber); }
+.avatar-btn img, .avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-btn b, .avatar b { font-size: 14px; font-weight: 800; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; background: var(--navy-soft); color: var(--navy); }
+.avatar svg { width: 18px; height: 18px; }
+.avatar.big { width: 72px; height: 72px; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--amber); }
+.avatar.big b { font-size: 26px; }
+.user-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; text-align: left; transition: background .2s; margin-bottom: 10px; }
+.user-card:hover { background: var(--navy-soft); }
+.uc-text { display: flex; flex-direction: column; font-weight: 700; font-size: 14px; min-width: 0; }
+.uc-text small { font-weight: 500; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-card { padding: calc(28px + env(safe-area-inset-top, 0px)) 0 24px; display: flex; flex-direction: column; gap: 16px; animation: msgIn .45s var(--ease) both; }
+.account-card h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.account-hero { display: flex; }
+.brand-mark.big { font-size: 22px; font-weight: 800; padding: 10px 14px; border-radius: 16px; box-shadow: 0 10px 30px rgba(30,42,120,.25); }
+.perks { list-style: none; display: flex; flex-direction: column; gap: 10px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+.perks li { display: flex; gap: 12px; align-items: center; font-size: 14.5px; }
+.perks svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--navy); background: var(--navy-soft); border-radius: 10px; padding: 6px; box-sizing: content-box; }
+.gsi-btn { min-height: 44px; display: flex; justify-content: center; }
+.profile { display: flex; gap: 18px; align-items: center; }
+.profile h1 { font-size: 22px; }
+.badge { display: inline-block; margin-top: 6px; background: var(--amber-soft); color: var(--amber-2); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+#logout-btn { color: var(--red); background: var(--red-soft); }
+@media (prefers-color-scheme: dark) { .avatar { color: #c9cffb; } .perks svg { color: #c9cffb; } }

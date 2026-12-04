@@ -30,6 +30,10 @@ python scripts/e2e_ui.py       # browser walkthrough of every user task + screen
 | ANTHROPIC_API_KEY | unset | Claude answers (used when no Gemini key) |
 | LLM_MODEL | gemini-3.5-flash-lite / claude-sonnet-5-5 | model name override |
 | RATE_LIMIT_PER_MIN | 20 | questions per minute per IP address (0 = off) |
+| GOOGLE_CLIENT_ID | unset | OAuth client id for "Sign in with Google"; without it the site works without accounts |
+| AUTH_DOMAIN | sdu.edu.kz | only verified Google Workspace accounts of this domain can sign in |
+| SESSION_SECRET | random per start | signs the session cookie; set it in production so users stay signed in |
+| ADMIN_EMAILS | unset | comma separated emails that open the admin page after signing in |
 
 ## Deploy (Render, free)
 1. Sign in at render.com with GitHub, then **New → Blueprint** and pick this repository.
@@ -38,3 +42,13 @@ python scripts/e2e_ui.py       # browser walkthrough of every user task + screen
 3. The free instance sleeps after 15 minutes without traffic (first request then takes ~1 minute), and its disk is
    temporary: analytics and documents added through the admin page are lost on redeploy. Permanent documents go to
    `data/docs/` in git.
+
+## Accounts (sign in with the SDU Google account)
+Students may use the hub anonymously or sign in with their `@sdu.edu.kz` Google account; then their conversation
+history is stored in the account (table `conversation`) and shown on every device. The browser gets an ID token from
+Google Identity Services, the server validates it with Google's `tokeninfo` endpoint and accepts only verified
+accounts whose `hd` claim is `AUTH_DOMAIN`. No passwords are stored; the session is an HMAC-signed, HttpOnly cookie.
+
+Setup: Google Cloud Console -> APIs & Services -> Credentials -> Create credentials -> OAuth client ID ->
+Web application; Authorized JavaScript origins: `https://<your-site>` and `http://localhost:8000`.
+Put the client id into `GOOGLE_CLIENT_ID`.

@@ -1,5 +1,5 @@
 /* SDU Hub service worker: offline app shell, network-first for the API. */
-const CACHE = "sdu-hub-v3";
+const CACHE = "sdu-hub-v4";
 const SHELL = ["/", "/static/style.css", "/static/app.js", "/manifest.webmanifest", "/static/icons/icon.svg", "/static/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

@@ -1,5 +1,6 @@
 """Application settings. Every value can be overridden with an environment variable."""
 import os
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,6 +19,14 @@ class Settings:
     rate_limit_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_PER_MIN", "20")))
     # Optional generative answers. Without a key the system uses the extractive answer builder.
     # Google Gemini (free tier) is preferred when GEMINI_API_KEY is set; Anthropic Claude is the alternative.
+    # Sign-in with Google, limited to the university domain. Without GOOGLE_CLIENT_ID the site works without accounts.
+    google_client_id: str | None = field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_ID"))
+    auth_domain: str = field(default_factory=lambda: os.getenv("AUTH_DOMAIN", "sdu.edu.kz"))
+    # Signs session cookies. Set it in production, otherwise users are signed out on every restart.
+    session_secret: str = field(default_factory=lambda: os.getenv("SESSION_SECRET") or secrets.token_hex(32))
+    # Comma separated emails that get the admin page after signing in (the admin token keeps working too).
+    admin_emails: frozenset = field(default_factory=lambda: frozenset(
+        e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()))
     gemini_api_key: str | None = field(default_factory=lambda: os.getenv("GEMINI_API_KEY"))
     anthropic_api_key: str | None = field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY"))
     llm_model: str | None = field(default_factory=lambda: os.getenv("LLM_MODEL"))

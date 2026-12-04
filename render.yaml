@@ -14,6 +14,12 @@ services:
         generateValue: true      # random admin password, visible in the Render dashboard -> Environment
       - key: GEMINI_API_KEY
         sync: false              # Render asks for the value on the first deploy; never commit the key
+      - key: GOOGLE_CLIENT_ID
+        sync: false              # OAuth client id for "Sign in with Google" (optional)
+      - key: SESSION_SECRET
+        generateValue: true      # signs session cookies
+      - key: ADMIN_EMAILS
+        sync: false              # comma separated admin emails (optional)
       - key: RATE_LIMIT_PER_MIN
         value: "20"
       - key: DB_PATH

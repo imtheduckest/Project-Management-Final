@@ -27,6 +27,12 @@ const I18N = {
     doc_added: "Документ добавлен, индекс обновлён", footer_note: "Ответы строятся только из официальных документов SDU.",
     mode_llm: "AI-ответ", mode_extractive: "из документов", stat_docs: "{n} документов", stat_langs: "RU · KZ · EN", stat_ai: "AI-ответы",
     section: "Раздел",
+    nav_account: "Аккаунт", login_title: "Вход для студентов SDU", login_sub: "Войдите корпоративной почтой @sdu.edu.kz. Без входа сайтом тоже можно пользоваться.",
+    perk_history: "История вопросов сохраняется на всех ваших устройствах", perk_private: "Пароль не передаётся нам: вход идёт через Google", perk_free: "Бесплатно и без лишних данных: только имя и почта",
+    login_off: "Вход пока не настроен администратором.", my_history: "Мои вопросы", admin_by_token: "Вход для администратора по токену", logout: "Выйти", sign_in_short: "Войти",
+    role_student: "Студент SDU", role_admin: "Администратор", logged_out: "Вы вышли из аккаунта", welcome: "Вы вошли как {name}",
+    hero_hi_name: "Сәлем, {name}! 👋", login_failed: "Не удалось войти. Попробуйте ещё раз.", login_domain: "Войдите почтой @sdu.edu.kz",
+    history_sub_in: "Ваши диалоги сохранены в аккаунте {email}.",
   },
   kk: {
     nav_home: "Басты", nav_ask: "Сұрау", nav_search: "Іздеу", nav_faq: "FAQ", nav_history: "Тарих", nav_admin: "Әкімші",
@@ -52,6 +58,12 @@ const I18N = {
     doc_added: "Құжат қосылды, индекс жаңартылды", footer_note: "Жауаптар тек SDU ресми құжаттарынан құрылады.",
     mode_llm: "AI-жауап", mode_extractive: "құжаттардан", stat_docs: "{n} құжат", stat_langs: "RU · KZ · EN", stat_ai: "AI-жауаптар",
     section: "Бөлім",
+    nav_account: "Аккаунт", login_title: "SDU студенттеріне кіру", login_sub: "@sdu.edu.kz корпоративтік поштаңызбен кіріңіз. Кірмей-ақ та сайтты қолдануға болады.",
+    perk_history: "Сұрақтар тарихы барлық құрылғыларыңызда сақталады", perk_private: "Құпиясөз бізге берілмейді: кіру Google арқылы", perk_free: "Тегін, тек атыңыз бен поштаңыз",
+    login_off: "Кіруді әкімші әлі баптаған жоқ.", my_history: "Менің сұрақтарым", admin_by_token: "Әкімшіге токенмен кіру", logout: "Шығу", sign_in_short: "Кіру",
+    role_student: "SDU студенті", role_admin: "Әкімші", logged_out: "Аккаунттан шықтыңыз", welcome: "Сіз {name} ретінде кірдіңіз",
+    hero_hi_name: "Сәлем, {name}! 👋", login_failed: "Кіру сәтсіз аяқталды. Қайталап көріңіз.", login_domain: "@sdu.edu.kz поштасымен кіріңіз",
+    history_sub_in: "Диалогтарыңыз {email} аккаунтында сақталған.",
   },
   en: {
     nav_home: "Home", nav_ask: "Ask", nav_search: "Search", nav_faq: "FAQ", nav_history: "History", nav_admin: "Admin",
@@ -77,6 +89,12 @@ const I18N = {
     doc_added: "Document added, index rebuilt", footer_note: "Answers are built only from official SDU documents.",
     mode_llm: "AI answer", mode_extractive: "from documents", stat_docs: "{n} documents", stat_langs: "RU · KZ · EN", stat_ai: "AI answers",
     section: "Section",
+    nav_account: "Account", login_title: "Sign in for SDU students", login_sub: "Use your @sdu.edu.kz university account. You can also use the site without signing in.",
+    perk_history: "Your question history is kept on all your devices", perk_private: "We never see your password: sign-in goes through Google", perk_free: "Free, and we only keep your name and email",
+    login_off: "Sign-in has not been set up by the administrator yet.", my_history: "My questions", admin_by_token: "Administrator sign-in with a token", logout: "Sign out", sign_in_short: "Sign in",
+    role_student: "SDU student", role_admin: "Administrator", logged_out: "You have signed out", welcome: "Signed in as {name}",
+    hero_hi_name: "Hello, {name}! 👋", login_failed: "Sign-in failed. Please try again.", login_domain: "Please use your @sdu.edu.kz account",
+    history_sub_in: "Your conversations are saved in the account {email}.",
   },
 };
 const LANG_LABELS = { ru: "RU", kk: "KZ", en: "EN" };
@@ -88,6 +106,8 @@ const state = {
   chat: { id: null, turns: [] },      // current conversation: [{q, a, mode, citations, query_id}]
   busy: false,
   adminToken: sessionStorage.getItem("hub.admin") || "",
+  user: null,          // signed-in SDU account from /api/me
+  serverHistory: [],   // conversations of the signed-in user
   searchCat: "",
 };
 const t = (key, vars = {}) => (I18N[state.lang][key] || I18N.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
@@ -116,7 +136,7 @@ function applyLang() {
     box.innerHTML = Object.entries(LANG_LABELS).map(([code, label]) =>
       `<button type="button" data-lang="${code}" class="${code === state.lang ? "on" : ""}">${label}</button>`).join("");
   });
-  renderStats(); renderServices(); renderPopular(); renderFaq(); renderSuggestions(); renderSearchCats(); renderHistory();
+  renderStats(); renderServices(); renderPopular(); renderFaq(); renderSuggestions(); renderSearchCats(); renderHistory(); renderAccount();
   if (state.health) $("#bot-status").textContent = t("online", { n: state.health.documents });
 }
 document.addEventListener("click", (e) => {
@@ -134,7 +154,8 @@ function show(view, { push = true } = {}) {
   if (push && location.hash !== `#${view}`) history.pushState({ view }, "", `#${view}`);
   if (view === "chat") setTimeout(() => $("#chat-input").focus({ preventScroll: true }), 250);
   if (view === "history") renderHistory();
-  if (view === "admin" && state.adminToken) loadAdmin();
+  if (view === "admin" && (state.adminToken || state.user?.is_admin)) loadAdmin();
+  if (view === "account") renderGoogleButton();
   if (view !== "chat") window.scrollTo({ top: 0 });
 }
 document.addEventListener("click", (e) => {
@@ -346,14 +367,32 @@ $$("[data-mic]").forEach((btn) => btn.addEventListener("click", () => {
 
 /* ---------------- history (localStorage) ---------------- */
 const HKEY = "hub.history";
-const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
+const loadLocalHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
+// signed in: conversations live in the account (server); anonymous: only in this browser
+const loadHistory = () => (state.user ? state.serverHistory : loadLocalHistory());
 function saveConversation() {
-  const all = loadHistory().filter((c) => c.id !== state.chat.id);
-  all.unshift({ id: state.chat.id, ts: Date.now(), turns: state.chat.turns });
+  const conv = { id: state.chat.id, ts: Date.now(), turns: state.chat.turns };
+  if (state.user) {
+    state.serverHistory = [conv, ...state.serverHistory.filter((c) => c.id !== conv.id)];
+    putConversation(conv).catch(() => {});
+    return;
+  }
+  const all = loadLocalHistory().filter((c) => c.id !== conv.id);
+  all.unshift(conv);
   localStorage.setItem(HKEY, JSON.stringify(all.slice(0, 30)));
+}
+function putConversation(conv) {
+  const turns = conv.turns.map((x) => ({ q: x.q, a: x.a, mode: x.mode, citations: x.citations, answered: x.answered, query_id: x.query_id, latency_ms: x.latency_ms }));
+  return api(`/api/conversations/${encodeURIComponent(conv.id)}`, { method: "PUT", body: JSON.stringify({ title: (turns[0]?.q || "…").slice(0, 200), turns: turns.slice(-60) }) });
+}
+async function loadServerHistory() {
+  const rows = await api("/api/conversations");
+  state.serverHistory = rows.map((r) => ({ id: r.id, ts: Date.parse(r.updated_at.replace(" ", "T") + "Z"), turns: r.turns }));
 }
 function renderHistory() {
   const all = loadHistory();
+  const sub = $("#view-history .page-head p");
+  if (sub) sub.textContent = state.user ? t("history_sub_in", { email: state.user.email }) : t("history_sub");
   const box = $("#history-list");
   if (!all.length) { box.innerHTML = `<div class="empty-state">${icon("clock")}<p>${t("history_empty")}</p></div>`; return; }
   const fmt = new Intl.DateTimeFormat(state.lang === "kk" ? "kk-KZ" : state.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -368,7 +407,11 @@ $("#history-list").addEventListener("click", (e) => {
   show("chat");
   conv.turns.forEach((turn) => { addUserMsg(turn.q); addBotMsg({ answer: turn.a, citations: turn.citations || [], answered: turn.answered !== false, query_id: turn.query_id, mode: turn.mode, latency_ms: turn.latency_ms }, { animate: false }); });
 });
-$("#clear-history").addEventListener("click", () => { localStorage.removeItem(HKEY); renderHistory(); });
+$("#clear-history").addEventListener("click", async () => {
+  if (state.user) { try { await api("/api/conversations", { method: "DELETE" }); state.serverHistory = []; } catch { toast(t("error_net")); } }
+  else localStorage.removeItem(HKEY);
+  renderHistory();
+});
 
 /* ---------------- search ---------------- */
 function renderSearchCats() {
@@ -427,10 +470,10 @@ $("#admin-login").addEventListener("submit", async (e) => {
   e.preventDefault(); state.adminToken = $("#admin-token").value.trim(); await loadAdmin();
 });
 async function loadAdmin() {
-  const headers = { "X-Admin-Token": state.adminToken };
+  const headers = state.adminToken ? { "X-Admin-Token": state.adminToken } : {};
   try {
     const [a, docs] = await Promise.all([api("/api/admin/analytics", { headers }), api("/api/documents")]);
-    sessionStorage.setItem("hub.admin", state.adminToken);
+    if (state.adminToken) sessionStorage.setItem("hub.admin", state.adminToken);
     $("#admin-error").classList.add("hidden"); $("#admin-login").classList.add("hidden"); $("#admin-panel").classList.remove("hidden");
     const metric = (label, value, ratio) => `<div class="metric"><small>${label}</small><b>${value}</b>${ratio != null ? `<div class="bar"><i data-w="${Math.round(ratio * 100)}"></i></div>` : ""}</div>`;
     $("#metrics").innerHTML = metric(t("m_total"), a.total_queries) + metric(t("m_answered"), `${Math.round(a.answered_rate * 100)}%`, a.answered_rate)
@@ -450,9 +493,70 @@ $("#doc-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const body = { title: $("#doc-title").value, category: $("#doc-category").value, source_url: $("#doc-url").value, body: $("#doc-body").value };
   try {
-    await api("/api/admin/documents", { method: "POST", headers: { "X-Admin-Token": state.adminToken }, body: JSON.stringify(body) });
+    await api("/api/admin/documents", { method: "POST", headers: state.adminToken ? { "X-Admin-Token": state.adminToken } : {}, body: JSON.stringify(body) });
     $("#doc-msg").textContent = t("doc_added"); e.target.reset(); await init(false); await loadAdmin();
   } catch (err) { $("#doc-msg").textContent = err.status === 409 ? "409: title already exists" : t("error_net"); }
+});
+
+/* ---------------- account: sign-in with the SDU Google account ---------------- */
+const initials = (name) => (name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+const avatarHtml = (u) => (u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : `<b>${esc(initials(u.name))}</b>`);
+function renderAccount() {
+  const u = state.user;
+  $("#hero-avatar").innerHTML = u ? avatarHtml(u) : icon("user");
+  $("#hero-avatar").classList.toggle("signed", !!u);
+  $("#side-user").innerHTML = u
+    ? `<span class="avatar">${avatarHtml(u)}</span><span class="uc-text">${esc(u.name)}<small>${esc(u.email)}</small></span>`
+    : `<span class="avatar">${icon("user")}</span><span class="uc-text">${t("sign_in_short")}<small>@sdu.edu.kz</small></span>`;
+  $(".hero-hi").textContent = u ? t("hero_hi_name", { name: u.name.split(" ")[0] }) : t("hero_hi");
+  $("#account-out").classList.toggle("hidden", !!u);
+  $("#account-in").classList.toggle("hidden", !u);
+  if (u) {
+    $("#profile-avatar").innerHTML = avatarHtml(u);
+    $("#profile-name").textContent = u.name;
+    $("#profile-email").textContent = u.email;
+    $("#profile-role").textContent = t(u.is_admin ? "role_admin" : "role_student");
+    $("#admin-link").classList.toggle("hidden", !u.is_admin);
+  }
+  $("#login-off").classList.toggle("hidden", !!state.health?.auth?.google_client_id);
+}
+let gsiReady = false;
+function renderGoogleButton() {
+  const clientId = state.health?.auth?.google_client_id;
+  if (!clientId || state.user) return;
+  if (!window.google?.accounts?.id) { setTimeout(renderGoogleButton, 300); return; } // the script loads async
+  if (!gsiReady) {
+    google.accounts.id.initialize({ client_id: clientId, callback: onGoogleCredential, hd: state.health.auth.domain, ux_mode: "popup" });
+    gsiReady = true;
+  }
+  const box = $("#gsi-btn"); box.innerHTML = "";
+  google.accounts.id.renderButton(box, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with",
+    width: Math.min(320, box.clientWidth || 320), locale: state.lang === "kk" ? "kk" : state.lang });
+}
+async function onGoogleCredential(resp) {
+  const err = $("#login-error"); err.classList.add("hidden");
+  try {
+    state.user = await api("/api/auth/google", { method: "POST", body: JSON.stringify({ credential: resp.credential }) });
+  } catch (e) {
+    err.textContent = t(e.status === 403 ? "login_domain" : "login_failed"); err.classList.remove("hidden");
+    return;
+  }
+  await afterSignIn();
+  toast(t("welcome", { name: state.user.name }));
+}
+async function afterSignIn() {
+  // move conversations from this browser into the account, then use the account copy
+  const local = loadLocalHistory();
+  for (const conv of local.slice(0, 30)) { try { await putConversation(conv); } catch { /* keep going */ } }
+  if (local.length) localStorage.removeItem(HKEY);
+  try { await loadServerHistory(); } catch { state.serverHistory = []; }
+  renderAccount(); renderHistory();
+}
+$("#logout-btn").addEventListener("click", async () => {
+  try { await api("/api/auth/logout", { method: "POST" }); } catch { /* the cookie expires anyway */ }
+  window.google?.accounts?.id?.disableAutoSelect?.();
+  state.user = null; state.serverHistory = []; resetChat();
+  renderAccount(); renderHistory(); show("home"); toast(t("logged_out"));
 });
 
 /* ---------------- init ---------------- */
@@ -461,6 +565,9 @@ async function init(route = true) {
     const [health, faq, categories] = await Promise.all([api("/api/health"), api("/api/faq"), api("/api/categories")]);
     Object.assign(state, { health, faq, categories });
   } catch { /* offline: the shell still renders */ }
+  if (route) {
+    try { state.user = await api("/api/me"); if (state.user) await afterSignIn(); } catch { state.user = null; }
+  }
   applyLang();
   if (route) show(location.hash.slice(1) || "home", { push: false });
 }

@@ -1,14 +1,16 @@
 """FastAPI application: REST API + static web interface of the SDU Knowledge Hub."""
+import hmac
+import json
 import time
 from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import db, ingest, qa
+from . import auth, db, ingest, qa
 from .config import BASE_DIR, Settings
 from .retrieval import Chunk, HybridRetriever, detect_language, expand_query
 
@@ -74,6 +76,15 @@ class FeedbackRequest(BaseModel):
     comment: str = Field(default="", max_length=500)
 
 
+class GoogleSignIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096)
+
+
+class ConversationIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    turns: list[dict] = Field(max_length=60)
+
+
 class NewDocument(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     category: str = Field(min_length=2, max_length=80)
@@ -81,8 +92,10 @@ class NewDocument(BaseModel):
     body: str = Field(min_length=20)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, google_claims=None) -> FastAPI:
+    """google_claims(id_token) -> dict validates a Google ID token; tests pass a fake one."""
     settings = settings or Settings()
+    google_claims = google_claims or auth.fetch_google_claims
     app = FastAPI(title="SDU Process Knowledge Hub", version="1.0.0")
     conn = db.connect(settings.db_path)
     state: dict = {}
@@ -114,9 +127,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for key in [k for k, v in recent_asks.items() if not v or now - v[-1] > 60]:
                 del recent_asks[key]
 
-    def require_admin(token: str | None) -> None:
-        if token != settings.admin_token:
-            raise HTTPException(status_code=401, detail="Invalid or missing admin token")
+    def current_user(request: Request) -> dict | None:
+        user_id = auth.read_session(request.cookies.get(auth.SESSION_COOKIE), settings.session_secret)
+        if user_id is None:
+            return None
+        row = conn.execute("SELECT id, email, name, picture FROM app_user WHERE id = ?", (user_id,)).fetchone()
+        return dict(row) if row else None
+
+    def require_user(request: Request) -> dict:
+        user = current_user(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Please sign in")
+        return user
+
+    def is_admin(user: dict | None) -> bool:
+        return bool(user) and user["email"] in settings.admin_emails
+
+    def require_admin(token: str | None, request: Request | None = None) -> None:
+        if token and hmac.compare_digest(token.encode(), settings.admin_token.encode()):
+            return
+        if request is not None and is_admin(current_user(request)):
+            return
+        raise HTTPException(status_code=401, detail="Invalid or missing admin token")
 
     @app.get("/api/health")
     def health():
@@ -124,7 +156,78 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok", "documents": n_docs, "chunks": state["n_chunks"],
             "llm": bool(settings.llm_provider), "llm_provider": settings.llm_provider,
+            "auth": {"google_client_id": settings.google_client_id, "domain": settings.auth_domain},
         }
+
+    # ---------- accounts (sign-in with the SDU Google account) ----------
+    @app.post("/api/auth/google")
+    def sign_in(req: GoogleSignIn, request: Request, response: Response):
+        if not settings.google_client_id:
+            raise HTTPException(status_code=503, detail="Sign-in is not configured")
+        try:
+            profile = auth.check_claims(google_claims(req.credential), settings.google_client_id, settings.auth_domain)
+        except auth.AuthError as exc:
+            raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+        conn.execute(
+            """INSERT INTO app_user(google_sub, email, name, picture) VALUES (:google_sub, :email, :name, :picture)
+               ON CONFLICT(google_sub) DO UPDATE SET email = excluded.email, name = excluded.name,
+               picture = excluded.picture, last_login = datetime('now')""",
+            profile,
+        )
+        conn.commit()
+        user = dict(conn.execute("SELECT id, email, name, picture FROM app_user WHERE google_sub = ?",
+                                 (profile["google_sub"],)).fetchone())
+        response.set_cookie(
+            auth.SESSION_COOKIE, auth.sign_session(user["id"], settings.session_secret),
+            max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax",
+            secure=request.url.scheme == "https", path="/",
+        )
+        return {**user, "is_admin": is_admin(user)}
+
+    @app.post("/api/auth/logout")
+    def sign_out(response: Response):
+        response.delete_cookie(auth.SESSION_COOKIE, path="/")
+        return {"status": "signed out"}
+
+    @app.get("/api/me")
+    def me(request: Request):
+        user = current_user(request)
+        return {**user, "is_admin": is_admin(user)} if user else None
+
+    # ---------- conversation history of a signed-in user ----------
+    @app.get("/api/conversations")
+    def list_conversations(request: Request):
+        user = require_user(request)
+        rows = conn.execute(
+            "SELECT id, title, turns_json, updated_at FROM conversation WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50",
+            (user["id"],),
+        ).fetchall()
+        return [{"id": r["id"], "title": r["title"], "turns": json.loads(r["turns_json"]), "updated_at": r["updated_at"]}
+                for r in rows]
+
+    @app.put("/api/conversations/{conv_id}")
+    def save_conversation(conv_id: str, conv: ConversationIn, request: Request):
+        user = require_user(request)
+        if not (1 <= len(conv_id) <= 40) or not conv_id.replace("-", "").isalnum():
+            raise HTTPException(status_code=422, detail="Bad conversation id")
+        turns_json = json.dumps(conv.turns, ensure_ascii=False)
+        if len(turns_json) > 200_000:
+            raise HTTPException(status_code=413, detail="Conversation is too long")
+        conn.execute(
+            """INSERT INTO conversation(id, user_id, title, turns_json) VALUES (?,?,?,?)
+               ON CONFLICT(user_id, id) DO UPDATE SET title = excluded.title, turns_json = excluded.turns_json,
+               updated_at = datetime('now')""",
+            (conv_id, user["id"], conv.title, turns_json),
+        )
+        conn.commit()
+        return {"status": "saved"}
+
+    @app.delete("/api/conversations")
+    def clear_conversations(request: Request):
+        user = require_user(request)
+        conn.execute("DELETE FROM conversation WHERE user_id = ?", (user["id"],))
+        conn.commit()
+        return {"status": "cleared"}
 
     @app.get("/api/faq")
     def faq():
@@ -209,8 +312,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             answer, citations = qa.fallback(language), []
         latency_ms = round((time.perf_counter() - started) * 1000, 1)
         cur = conn.execute(
-            "INSERT INTO query_log(query, language, answered, confidence, top_doc_slug, latency_ms) VALUES (?,?,?,?,?,?)",
-            (req.query, language, int(answered), confidence, hits[0].chunk.slug if hits else None, latency_ms),
+            """INSERT INTO query_log(query, language, answered, confidence, top_doc_slug, latency_ms, user_id)
+               VALUES (?,?,?,?,?,?,?)""",
+            (req.query, language, int(answered), confidence, hits[0].chunk.slug if hits else None, latency_ms,
+             user["id"] if (user := current_user(request)) else None),
         )
         conn.commit()
         return {
@@ -231,8 +336,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "saved"}
 
     @app.post("/api/admin/documents", status_code=201)
-    def add_document(doc: NewDocument, x_admin_token: str | None = Header(default=None)):
-        require_admin(x_admin_token)
+    def add_document(doc: NewDocument, request: Request, x_admin_token: str | None = Header(default=None)):
+        require_admin(x_admin_token, request)
         slug = ingest.slugify(doc.title)
         path = Path(settings.docs_dir) / f"{slug}.md"
         if path.exists():
@@ -246,8 +351,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"slug": slug, "chunks": state["n_chunks"]}
 
     @app.get("/api/admin/analytics")
-    def analytics(x_admin_token: str | None = Header(default=None)):
-        require_admin(x_admin_token)
+    def analytics(request: Request, x_admin_token: str | None = Header(default=None)):
+        require_admin(x_admin_token, request)
         total = conn.execute("SELECT COUNT(*) AS n FROM query_log").fetchone()["n"]
         answered = conn.execute("SELECT COUNT(*) AS n FROM query_log WHERE answered = 1").fetchone()["n"]
         fb = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(helpful),0) AS up FROM feedback").fetchone()
@@ -264,6 +369,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "feedback_count": fb["n"],
             "helpful_rate": round(fb["up"] / fb["n"], 3) if fb["n"] else 0.0,
             "avg_latency_ms": round(avg_latency, 1),
+            "users": conn.execute("SELECT COUNT(*) AS n FROM app_user").fetchone()["n"],
+            "signed_in_queries": conn.execute("SELECT COUNT(*) AS n FROM query_log WHERE user_id IS NOT NULL").fetchone()["n"],
             "top_queries": [dict(r) for r in top],
             "unanswered_queries": [dict(r) for r in unanswered],
         }

@@ -1,4 +1,4 @@
-"""SQLite storage: documents, chunks, categories, query log and feedback."""
+"""SQLite storage: documents, chunks, categories, users, conversations, query log and feedback."""
 import sqlite3
 from pathlib import Path
 
@@ -34,6 +34,23 @@ CREATE TABLE IF NOT EXISTS query_log (
     top_doc_slug  TEXT,
     latency_ms    REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS app_user (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    google_sub  TEXT NOT NULL UNIQUE,
+    email       TEXT NOT NULL UNIQUE,
+    name        TEXT NOT NULL,
+    picture     TEXT DEFAULT '',
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    last_login  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS conversation (
+    id          TEXT NOT NULL,
+    user_id     INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    title       TEXT NOT NULL,
+    turns_json  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, id)
+);
 CREATE TABLE IF NOT EXISTS feedback (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     query_log_id INTEGER NOT NULL REFERENCES query_log(id),
@@ -50,4 +67,9 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    # migration for databases created before accounts existed
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(query_log)")}
+    if "user_id" not in columns:
+        conn.execute("ALTER TABLE query_log ADD COLUMN user_id INTEGER REFERENCES app_user(id)")
+        conn.commit()
     return conn

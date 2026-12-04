@@ -188,12 +188,13 @@ try:
         # US3.3 wrong token
         t = time.perf_counter()
         tap_tab(page, "home")
-        page.click(".hero [data-view='admin']")
+        page.click(".hero [data-view='account']")
+        page.click("#admin-token-link")
         page.fill("#admin-token", "wrong-token")
         page.press("#admin-token", "Enter")
         page.wait_for_selector("#admin-error:not(.hidden)")
         ok = page.is_hidden("#admin-panel")
-        record("US3.3", "Admin functions reject a wrong token", 3, t, ok, "error message, no data shown")
+        record("US3.3", "Admin functions reject a wrong token", 4, t, ok, "error message, no data shown")
 
         # US3.2 analytics
         t = time.perf_counter()
