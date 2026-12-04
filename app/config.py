@@ -15,5 +15,21 @@ class Settings:
     min_confidence: float = field(default_factory=lambda: float(os.getenv("MIN_CONFIDENCE", "0.50")))
     top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "5")))
     # Optional generative answers. Without a key the system uses the extractive answer builder.
+    # Google Gemini (free tier) is preferred when GEMINI_API_KEY is set; Anthropic Claude is the alternative.
+    gemini_api_key: str | None = field(default_factory=lambda: os.getenv("GEMINI_API_KEY"))
     anthropic_api_key: str | None = field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY"))
-    llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "claude-sonnet-5-5"))
+    llm_model: str | None = field(default_factory=lambda: os.getenv("LLM_MODEL"))
+
+    @property
+    def llm_provider(self) -> str | None:
+        if self.gemini_api_key:
+            return "gemini"
+        if self.anthropic_api_key:
+            return "anthropic"
+        return None
+
+    @property
+    def llm_model_name(self) -> str:
+        if self.llm_model:
+            return self.llm_model
+        return "gemini-2.5-flash-lite" if self.llm_provider == "gemini" else "claude-sonnet-5-5"

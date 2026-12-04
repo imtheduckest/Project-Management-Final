@@ -28,7 +28,7 @@ def test_ut_qa_4_llm_answer_is_used_when_it_cites_sources(retriever):
     hits = retriever.search("FX retake", top_k=3)
     fake = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: SimpleNamespace(
         content=[SimpleNamespace(text="You apply on my.sdu.edu.kz and pay in advance [1].")])))
-    answer, used = qa.llm_answer("FX retake?", hits, "key", "model", client=fake)
+    answer, used, _ = qa.llm_answer("FX retake?", hits, "key", "model", client=fake)
     assert answer.startswith("You apply") and used == [1]
 
 
@@ -39,5 +39,5 @@ def test_ut_qa_5_llm_failure_falls_back_to_extractive(retriever):
         raise RuntimeError("network down")
 
     fake = SimpleNamespace(messages=SimpleNamespace(create=boom))
-    answer, used = qa.llm_answer("FX retake?", hits, "key", "model", client=fake)
+    answer, used, _ = qa.llm_answer("FX retake?", hits, "key", "model", client=fake)
     assert used and "[1]" in answer

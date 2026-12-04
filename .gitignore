@@ -35,3 +35,5 @@ playwright-report/
 .idea/
 .DS_Store
 Thumbs.db
+# Raw downloaded source PDFs (re-download with scripts/fetch_sources.sh)
+data/raw/*.pdf

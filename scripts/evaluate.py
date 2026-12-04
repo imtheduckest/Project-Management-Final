@@ -52,11 +52,24 @@ ANSWERABLE = [
     ("Что такое FX и как пересдать?", {"grades-fx-retake"}),
     ("Какой GPA нужен для красного диплома?", {"gpa-red-diploma"}),
     ("Что будет, если пропустить пересдачу?", {"grades-fx-retake"}),
+    # Added in release 2 (documents from the SDU Handbook 2026-2027 and SSC content)
+    ("How many ECTS credits should I take per semester?", {"handbook-registration-portal"}),
+    ("I forgot my portal password, what should I do?", {"handbook-registration-portal", "ssc-contacts"}),
+    ("Who is eligible for academic mobility?", {"handbook-mobility-iro", "mobility-career"}),
+    ("Where is the medical center and when does it work?", {"handbook-medical-service"}),
+    ("How long can I keep a library book?", {"library-services"}),
+    ("When is the library open on Sunday?", {"library-services"}),
+    ("How much does a new student ID card cost?", {"ssc-processes", "certificates-documents"}),
+    ("Какие требования для вакантного гранта?", {"ssc-processes", "discounts-vacant-grants"}),
+    ("Кітапханадан неше кітап алуға болады?", {"library-services"}),
+    ("Академиялық ұтқырлық үшін қандай GPA керек?", {"handbook-mobility-iro", "mobility-career"}),
+    ("Шәкіртақыны сақтау үшін қандай баға керек?", {"scholarship-rules"}),
 ]
 UNANSWERABLE = [
     "What is the weather in Almaty tomorrow?", "How do I cook plov?", "Who is the best football player in the world?",
     "Explain quantum computing", "What is the bitcoin price today?", "Write me a poem about spring",
     "Как приготовить плов?", "Какой курс доллара сегодня?", "Tell me a joke", "How to learn guitar quickly?",
+    "Ертең Алматыда ауа райы қандай?", "Футболдан кім чемпион болды?",
 ]
 
 app = create_app(Settings(db_path=Path(tempfile.mkdtemp()) / "eval.db"))

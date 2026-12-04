@@ -11,7 +11,7 @@ Students choose their courses under the credit technology system. The only restr
 ## Add/drop
 The portal opens during the add/drop week. Adding courses during add/drop is on a paid basis. Dropping a course during the add/drop (registration) period is free.
 
-## Withdrawal after add/drop
+## Withdrawal after add/drop (how much it costs to withdraw from a course)
 After the add/drop period a withdrawal is paid. Early withdrawal costs 50 percent of the course price and late withdrawal costs 100 percent. A paid student gets the fee returned to the portal account immediately after payment. Government grant students may retake the course for free in later semesters. Note: the source page also describes the timing as weeks 5 to 10 for 50 percent and weeks 10 to 15 for 100 percent, so the exact dates should be checked in the Academic Calendar or with the SSC.
 
 ## Summer semester

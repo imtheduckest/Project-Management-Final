@@ -1,0 +1,40 @@
+{
+  "answerable_questions": 49,
+  "answered_rate": 0.939,
+  "top1_source_correct": 0.878,
+  "correct_source_cited": 0.918,
+  "unanswerable_questions": 12,
+  "correctly_refused": 0.917,
+  "median_latency_ms": 1.9,
+  "p95_latency_ms": 2.2,
+  "failures": [
+    {
+      "q": "When does the scholarship restart after summer retakes?",
+      "answered": false,
+      "top1_ok": false,
+      "any_ok": false,
+      "confidence": 0.498
+    },
+    {
+      "q": "What are the reasons to be expelled from the university?",
+      "answered": false,
+      "top1_ok": false,
+      "any_ok": false,
+      "confidence": 0.439
+    },
+    {
+      "q": "How long can I keep a library book?",
+      "answered": false,
+      "top1_ok": false,
+      "any_ok": false,
+      "confidence": 0.433
+    },
+    {
+      "q": "Академиялық ұтқырлық үшін қандай GPA керек?",
+      "answered": true,
+      "top1_ok": false,
+      "any_ok": false,
+      "confidence": 0.696
+    }
+  ]
+}

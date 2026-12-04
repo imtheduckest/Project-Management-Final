@@ -26,7 +26,7 @@ def test_us1_3_student_asks_in_russian(client):
     # When the student asks "Как оплатить обучение через Kaspi?"
     r = client.post("/api/ask", json={"query": "Как оплатить обучение через Kaspi?"}).json()
     # Then the system detects Russian and answers from the payment document
-    assert r["language"] == "ru" and r["answered"] and r["citations"][0]["slug"] == "payments"
+    assert r["language"] == "ru" and r["answered"] and r["citations"][0]["slug"] in {"payments", "handbook-payment-procedure"}
 
 
 def test_us1_4_student_searches_documents_with_category_filter(client):

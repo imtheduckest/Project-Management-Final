@@ -4,10 +4,31 @@ import re
 from .ingest import SENTENCE_SPLIT
 from .retrieval import Hit, tokenize
 
-FALLBACK = (
-    "I could not find a reliable answer to this question in the SDU documents available to me. "
-    "Please contact the Student Service Center (SSC): ssc@sdu.edu.kz, weekdays 8:30-17:30."
-)
+FALLBACKS = {
+    "en": (
+        "I could not find a reliable answer to this question in the SDU documents available to me. "
+        "Please contact the Student Service Center (SSC): ssc@sdu.edu.kz, weekdays 8:30-17:30."
+    ),
+    "ru": (
+        "Я не нашёл надёжного ответа на этот вопрос в доступных мне документах SDU. "
+        "Обратитесь в Student Service Center (SSC): ssc@sdu.edu.kz, по будням 8:30-17:30."
+    ),
+    "kk": (
+        "Бұл сұраққа SDU құжаттарынан сенімді жауап таба алмадым. "
+        "Student Service Center (SSC) бөліміне хабарласыңыз: ssc@sdu.edu.kz, жұмыс күндері 8:30-17:30."
+    ),
+}
+FALLBACK = FALLBACKS["en"]
+EXTRACTIVE_NOTE = {
+    "ru": "Выдержка из официальных документов SDU (на английском): ",
+    "kk": "SDU ресми құжаттарынан үзінді (ағылшын тілінде): ",
+    "en": "",
+}
+LANGUAGE_NAMES = {"en": "English", "ru": "Russian", "kk": "Kazakh"}
+
+
+def fallback(language: str) -> str:
+    return FALLBACKS.get(language, FALLBACK)
 
 
 def split_sentences(text: str) -> list[str]:
@@ -39,33 +60,77 @@ def extractive_answer(query: str, hits: list[Hit], max_sentences: int = 4) -> tu
     return " ".join(parts), sorted(set(used))
 
 
-def build_prompt(query: str, hits: list[Hit]) -> str:
+def build_prompt(query: str, hits: list[Hit], language: str = "en", history: list[dict] | None = None) -> str:
     sources = "\n\n".join(f"[{i + 1}] {h.chunk.title} - {h.chunk.heading}\n{h.chunk.text}" for i, h in enumerate(hits[:4]))
+    previous = ""
+    if history:
+        turns = "\n".join(f"Student: {h.get('q', '')}\nAssistant: {h.get('a', '')}" for h in history[-3:])
+        previous = f"EARLIER IN THIS CONVERSATION:\n{turns}\n\n"
     return (
-        "You answer questions of SDU University students and staff. Use ONLY the sources below. "
-        "Cite sources as [n] after each statement. If the sources do not contain the answer, say so and "
-        "suggest contacting ssc@sdu.edu.kz. Answer in the language of the question.\n\n"
-        f"SOURCES:\n{sources}\n\nQUESTION: {query}"
+        "You are the SDU University knowledge assistant for students and staff. Use ONLY the sources below. "
+        "Cite sources as [n] right after each statement. If the question can be answered with yes or no, start "
+        "the answer with that one word followed by a period. Keep the answer short (2-5 sentences) and practical. "
+        "If the sources do not contain the answer, say so and suggest contacting ssc@sdu.edu.kz. "
+        f"Write the whole answer in {LANGUAGE_NAMES.get(language, 'English')}.\n\n"
+        f"{previous}SOURCES:\n{sources}\n\nQUESTION: {query}"
     )
 
 
-def llm_answer(query: str, hits: list[Hit], api_key: str, model: str, client=None) -> tuple[str, list[int]]:
-    """Optional generative answer (Anthropic API). Any failure falls back to the extractive answer."""
-    try:
-        if client is None:
-            import anthropic
+def _gemini_generate(prompt: str, api_key: str, model: str, timeout: float = 20.0) -> str:
+    """Call the Google Gemini REST API (generateContent) without extra dependencies."""
+    import json
+    import urllib.request
 
-            client = anthropic.Anthropic(api_key=api_key)
-        message = client.messages.create(
-            model=model, max_tokens=600, messages=[{"role": "user", "content": build_prompt(query, hits)}]
-        )
-        text = "".join(block.text for block in message.content if getattr(block, "text", None)).strip()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    body = json.dumps(
+        {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700}}
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        url, data=body, method="POST", headers={"Content-Type": "application/json", "x-goog-api-key": api_key}
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    parts = data["candidates"][0]["content"]["parts"]
+    return "".join(part.get("text", "") for part in parts).strip()
+
+
+def _anthropic_generate(prompt: str, api_key: str, model: str, client=None) -> str:
+    if client is None:
+        import anthropic
+
+        client = anthropic.Anthropic(api_key=api_key)
+    message = client.messages.create(model=model, max_tokens=700, messages=[{"role": "user", "content": prompt}])
+    return "".join(block.text for block in message.content if getattr(block, "text", None)).strip()
+
+
+def llm_answer(
+    query: str,
+    hits: list[Hit],
+    api_key: str,
+    model: str,
+    client=None,
+    provider: str = "anthropic",
+    language: str = "en",
+    history: list[dict] | None = None,
+    generate=None,
+) -> tuple[str, list[int], bool]:
+    """Generative answer grounded in the retrieved chunks.
+    Returns (answer, used citation numbers, generated_by_llm). Any failure falls back to the extractive answer."""
+    prompt = build_prompt(query, hits, language, history)
+    try:
+        if generate is not None:
+            text = generate(prompt)
+        elif provider == "gemini":
+            text = _gemini_generate(prompt, api_key, model)
+        else:
+            text = _anthropic_generate(prompt, api_key, model, client)
         used = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(hits[:4])})
         if text and used:
-            return text, used
+            return text, used, True
     except Exception:  # network error, missing package, quota ... -> extractive fallback
         pass
-    return extractive_answer(query, hits)
+    answer, used = extractive_answer(query, hits)
+    return EXTRACTIVE_NOTE.get(language, "") + answer, used, False
 
 
 def make_citations(hits: list[Hit], used: list[int]) -> list[dict]:

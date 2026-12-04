@@ -11,6 +11,40 @@ from . import db, ingest, qa
 from .config import BASE_DIR, Settings
 from .retrieval import Chunk, HybridRetriever, detect_language, expand_query
 
+# Curated FAQ catalogue (US 1.4). Every question is answered live by /api/ask, so answers always cite sources.
+FAQ = [
+    {"id": "exams", "icon": "exam", "title": {"en": "Exams and grades", "ru": "Экзамены и оценки", "kk": "Емтихан және бағалар"},
+     "questions": [
+        {"en": "How do I apply for an FX retake exam?", "ru": "Как подать заявку на пересдачу FX?", "kk": "FX қайта тапсыруға қалай өтініш беремін?"},
+        {"en": "What happens if I get AW three times?", "ru": "Что будет, если получить AW три раза?", "kk": "AW бағасын үш рет алсам не болады?"},
+        {"en": "How is GPA calculated?", "ru": "Как считается GPA?", "kk": "GPA қалай есептеледі?"},
+     ]},
+    {"id": "money", "icon": "money", "title": {"en": "Scholarships and payments", "ru": "Стипендии и оплата", "kk": "Шәкіртақы және төлем"},
+     "questions": [
+        {"en": "What grades do I need to keep the scholarship?", "ru": "Какие оценки нужны, чтобы сохранить стипендию?", "kk": "Шәкіртақыны сақтау үшін қандай баға керек?"},
+        {"en": "How do I pay tuition with Kaspi?", "ru": "Как оплатить обучение через Kaspi?", "kk": "Оқу ақысын Kaspi арқылы қалай төлеймін?"},
+        {"en": "What are the requirements for a vacant grant?", "ru": "Какие требования для вакантного гранта?", "kk": "Бос грантқа қандай талаптар бар?"},
+     ]},
+    {"id": "study", "icon": "calendar", "title": {"en": "Registration and calendar", "ru": "Регистрация и календарь", "kk": "Тіркелу және күнтізбе"},
+     "questions": [
+        {"en": "When do classes start in the fall semester 2026?", "ru": "Когда начинаются занятия осенью 2026?", "kk": "2026 күзгі семестрде сабақ қашан басталады?"},
+        {"en": "How much does it cost to withdraw from a course?", "ru": "Сколько стоит отказаться от курса?", "kk": "Курстан бас тарту қанша тұрады?"},
+        {"en": "How many ECTS credits can I take per semester?", "ru": "Сколько кредитов ECTS можно взять за семестр?", "kk": "Бір семестрде неше ECTS кредит алуға болады?"},
+     ]},
+    {"id": "services", "icon": "services", "title": {"en": "Documents and services", "ru": "Справки и сервисы", "kk": "Анықтамалар және қызметтер"},
+     "questions": [
+        {"en": "How do I get a reference online?", "ru": "Как получить справку онлайн?", "kk": "Анықтаманы онлайн қалай аламын?"},
+        {"en": "I lost my student ID card. What should I do?", "ru": "Я потерял студенческий билет. Что делать?", "kk": "Студенттік куәлігімді жоғалттым. Не істеймін?"},
+        {"en": "Who can get academic leave?", "ru": "Кому дают академический отпуск?", "kk": "Академиялық демалысты кім ала алады?"},
+     ]},
+    {"id": "abroad", "icon": "globe", "title": {"en": "Exchange and library", "ru": "Обмен и библиотека", "kk": "Алмасу және кітапхана"},
+     "questions": [
+        {"en": "What GPA do I need for academic mobility?", "ru": "Какой GPA нужен для академической мобильности?", "kk": "Академиялық ұтқырлық үшін қандай GPA керек?"},
+        {"en": "How many books can I borrow from the library?", "ru": "Сколько книг можно взять в библиотеке?", "kk": "Кітапханадан неше кітап алуға болады?"},
+        {"en": "How do I submit a medical certificate for missed classes?", "ru": "Как сдать медицинскую справку за пропуски?", "kk": "Сабақ қалдырғанда медициналық анықтаманы қалай тапсырамын?"},
+     ]},
+]
+
 SUGGESTED_QUESTIONS = [
     "How do I apply for an FX retake exam?",
     "What GPA do I need for a red diploma?",
@@ -21,9 +55,16 @@ SUGGESTED_QUESTIONS = [
 ]
 
 
+class Turn(BaseModel):
+    q: str = Field(default="", max_length=500)
+    a: str = Field(default="", max_length=3000)
+
+
 class AskRequest(BaseModel):
     query: str = Field(min_length=2, max_length=500)
     category: str | None = None
+    # Previous question/answer pairs of the same conversation (for follow-up questions, US 1.5)
+    history: list[Turn] = Field(default_factory=list, max_length=6)
 
 
 class FeedbackRequest(BaseModel):
@@ -60,7 +101,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/health")
     def health():
         n_docs = conn.execute("SELECT COUNT(*) AS n FROM document").fetchone()["n"]
-        return {"status": "ok", "documents": n_docs, "chunks": state["n_chunks"], "llm": bool(settings.anthropic_api_key)}
+        return {
+            "status": "ok", "documents": n_docs, "chunks": state["n_chunks"],
+            "llm": bool(settings.llm_provider), "llm_provider": settings.llm_provider,
+        }
+
+    @app.get("/api/faq")
+    def faq():
+        return FAQ
 
     @app.get("/api/categories")
     def categories():
@@ -112,17 +160,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ask(req: AskRequest):
         started = time.perf_counter()
         language = detect_language(req.query)
-        hits = state["retriever"].search(expand_query(req.query), top_k=settings.top_k, category=req.category)
+        history = [turn.model_dump() for turn in req.history]
+        retrieval_query = expand_query(req.query)
+        hits = state["retriever"].search(retrieval_query, top_k=settings.top_k, category=req.category)
+        # A short follow-up ("and for paid students?") is also searched together with the previous question;
+        # the combined search wins when it is at least as confident as the question alone.
+        if history and len(req.query.split()) <= 8:
+            follow_up = expand_query(history[-1]["q"] + " " + req.query)
+            combined = state["retriever"].search(follow_up, top_k=settings.top_k, category=req.category)
+            if combined and (not hits or combined[0].score >= hits[0].score):
+                hits = combined
         confidence = hits[0].score if hits else 0.0
         answered = confidence >= settings.min_confidence
+        generated = False
         if answered:
-            if settings.anthropic_api_key:
-                answer, used = qa.llm_answer(req.query, hits, settings.anthropic_api_key, settings.llm_model)
+            if settings.llm_provider:
+                key = settings.gemini_api_key if settings.llm_provider == "gemini" else settings.anthropic_api_key
+                answer, used, generated = qa.llm_answer(
+                    req.query, hits, key, settings.llm_model_name,
+                    provider=settings.llm_provider, language=language, history=history,
+                )
             else:
                 answer, used = qa.extractive_answer(req.query, hits)
+                answer = qa.EXTRACTIVE_NOTE.get(language, "") + answer
             citations = qa.make_citations(hits, used)
         else:
-            answer, citations = qa.FALLBACK, []
+            answer, citations = qa.fallback(language), []
         latency_ms = round((time.perf_counter() - started) * 1000, 1)
         cur = conn.execute(
             "INSERT INTO query_log(query, language, answered, confidence, top_doc_slug, latency_ms) VALUES (?,?,?,?,?,?)",
@@ -132,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "query_id": cur.lastrowid, "query": req.query, "language": language, "answered": answered,
             "confidence": round(confidence, 3), "answer": answer, "citations": citations, "latency_ms": latency_ms,
+            "mode": "llm" if generated else "extractive",
         }
 
     @app.post("/api/feedback", status_code=201)
@@ -189,6 +253,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(static_dir / "index.html")
+
+    # PWA files must be served from the root so that the service worker controls the whole site.
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker():
+        return FileResponse(static_dir / "sw.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest():
+        return FileResponse(static_dir / "manifest.webmanifest", media_type="application/manifest+json")
 
     return app
 

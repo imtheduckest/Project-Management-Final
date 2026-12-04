@@ -41,21 +41,54 @@ RU_EN_LEXICON = {
     "начинают": "start", "начало": "start", "бухгалтер": "accounting", "пропуск": "attendance",
     "красный": "red honors", "транскрипт": "transcript", "выпускник": "graduate",
     "kaspi": "Kaspi payment", "каспи": "Kaspi payment", "курс": "course", "дисциплин": "course",
+    "академ": "academic leave", "флюорограф": "fluorography", "медпункт": "medical service center",
+    "кредит": "ECTS credits", "мобильност": "mobility exchange", "инклюзи": "inclusion special needs",
+    "книг": "book borrow library", "забол": "medical certificate illness", "болел": "medical certificate illness",
+    "ректор": "rector", "эдвайзер": "advisor", "портал": "portal my.sdu.edu.kz", "логин": "login password",
+    "фамили": "name surname change", "мед": "medical", "банк": "bank payment", "халык": "Halyk payment",
+    "потер": "lost replace", "билет": "ID card", "осень": "fall", "осенн": "fall", "весенн": "spring",
+    "выйти": "withdraw withdrawal", "бросить": "withdraw withdrawal",
 }
-CYRILLIC_RE = re.compile(r"[а-яёА-ЯЁ]+")
+# Kazakh -> English lexicon (Kazakh-specific words and letters)
+KK_EN_LEXICON = {
+    "емтихан": "exam", "шәкіртақы": "scholarship grant", "төле": "payment pay tuition", "төлем": "payment",
+    "демалыс": "academic leave", "үзіліс": "academic leave break", "анықтама": "reference certificate",
+    "қайта тапсыр": "retake FX exam", "қайта": "retake", "кітапхана": "library book", "жатақхана": "dormitory",
+    "алмасу": "exchange mobility", "тіркел": "registration", "баға": "grade", "күнтізбе": "academic calendar dates",
+    "сабақ": "classes", "басталад": "start", "медицина": "medical certificate", "жеңілдік": "discount",
+    "оқудан шығ": "expulsion", "шығар": "expulsion", "құпия": "password", "құпиясөз": "password",
+    "жоғалт": "lost replace", "куәлік": "ID card", "студенттік": "student", "кредит": "ECTS credits",
+    "мерзім": "deadline dates", "қашан": "dates when", "қанша": "how much cost", "бағаны": "grade",
+    "апелляция": "appeal", "дипломы": "diploma", "қызыл": "red honors", "ауру": "medical certificate illness",
+    "бас тарт": "withdraw withdrawal cost", "курс": "course", "күз": "fall", "көктем": "spring",
+    "тұрады": "cost price", "семестр": "semester",
+}
+CYRILLIC_RE = re.compile(r"[а-яёА-ЯЁәғқңөұүһіӘҒҚҢӨҰҮҺІ]+")
+KAZAKH_LETTERS_RE = re.compile(r"[әғқңөұүһіӘҒҚҢӨҰҮҺІ]")
+KAZAKH_WORDS = {"қалай", "қандай", "бар", "керек", "ма", "ме", "па", "пе", "ба", "бе", "үшін", "бойынша", "қашан", "қанша", "сәлем"}
 
 
 def detect_language(text: str) -> str:
+    """Return 'kk' (Kazakh), 'ru' (Russian) or 'en'."""
+    if KAZAKH_LETTERS_RE.search(text) or KAZAKH_WORDS & set(re.findall(r"[а-яёәғқңөұүһі]+", text.lower())):
+        return "kk"
     return "ru" if CYRILLIC_RE.search(text) else "en"
 
 
 def expand_query(query: str) -> str:
-    """Append English equivalents for Russian words found in the query."""
+    """Append English equivalents for Russian and Kazakh words found in the query."""
     extra = []
-    for word in CYRILLIC_RE.findall(query.lower()):
+    lowered = query.lower()
+    for word in CYRILLIC_RE.findall(lowered):
         for stem_ru, english in RU_EN_LEXICON.items():
             if word.startswith(stem_ru):
                 extra.append(english)
+        for stem_kk, english in KK_EN_LEXICON.items():
+            if " " not in stem_kk and word.startswith(stem_kk):
+                extra.append(english)
+    for phrase, english in KK_EN_LEXICON.items():
+        if " " in phrase and phrase in lowered:
+            extra.append(english)
     return (query + " " + " ".join(extra)).strip() if extra else query
 
 
