@@ -1,16 +1,24 @@
 # Project Documentation: AI-Powered University Process Knowledge Hub
 
-**SDU University (Suleyman Demirel University)** · ISIS course project #15 · Practice group: TODO(group number)
+**SDU University (Suleyman Demirel University)** · ISIS course project #15 · Practice group: 11-P
 
-**Team:** TODO(names and roles, e.g. "Name Surname: project manager, back-end")
+### Project team
+
+| Team member | Role in the project | Contact |
+|---|---|---|
+| Shynggys Khabilbol | Team leader, back-end developer (sections 1, 3, 6: REST API, retrieval, RAG) | 240103069@sdu.edu.kz |
+| Ramazan Bilet | Front-end developer, UI/UX designer (section 5: interface, mock-ups, screenshots) | 240103082@sdu.edu.kz |
+| Nurlykhan Kairat | QA engineer, tester (section 7: unit, integration, acceptance and browser tests) | 240103047@sdu.edu.kz |
+| Orynbassar Spabek | Data and knowledge-base engineer, business analyst (sections 2, 4, 8: user stories, data model, corpus, maintenance plan) | 230103356@sdu.edu.kz |
 
 | | |
 |---|---|
 | Working system | [sdu-knowledge-hub.onrender.com](https://sdu-knowledge-hub.onrender.com) |
 | Source code | [github.com/imtheduckest/Project-Management-Final](https://github.com/imtheduckest/Project-Management-Final) |
 | API reference (Swagger) | [sdu-knowledge-hub.onrender.com/docs](https://sdu-knowledge-hub.onrender.com/docs) |
-| Figma mock-ups | TODO(public Figma link) |
-| Demo video | TODO(video link) |
+| Figma mock-up: website | [Website design](https://www.figma.com/design/nwMqBWYJhwNXFMAXv6PlRT/Untitled?node-id=0-1&t=ITKr3BEJ5KySPJn6-1) |
+| Figma mock-up: mobile | [Mobile design](https://www.figma.com/design/EtiKQeGwSt1hLDkZeyCzLj/Untitled?node-id=0-1&t=D069e2WAnhimtpCa-1) |
+| Demo and usability test video | [Team video](https://youtu.be/wtLJVXpXdwE) |
 
 The project in numbers (generated from the code and the test results when the document is built):
 
@@ -27,10 +35,10 @@ The project in numbers (generated from the code and the test results when the do
 | Back-end code (Python) | 1093 lines |
 | Front-end code (HTML, CSS, JS) | 1206 lines |
 | Test code | 1013 lines |
-| Built from commit | 0202373 (feature/ui-redesign-gemini), 04 December 2026 |
+| Built from commit | 6003d92 (feature/ui-redesign-gemini), 08 December 2026 |
 <!-- /AUTO -->
 
-<!-- toc -->
+**Contents:** 1. Requirements; 2. Main functions; 3. Architecture; 4. Data model; 5. UI design; 6. Software development; 7. Testing; 8. Maintenance; Appendices A–B.
 
 <!-- pagebreak -->
 
@@ -59,6 +67,18 @@ The system is a Retrieval-Augmented Generation (RAG) service:
 
 Students can use the hub anonymously or sign in with their `@sdu.edu.kz` Google account to keep their history on all
 devices. Administrators add documents and watch usage analytics, including the questions the hub could not answer.
+
+### Technology implementation
+
+| Required technology | Implementation in this project |
+|---|---|
+| Document retrieval | Markdown documents with front matter are split into section chunks (up to 110 words) and stored in SQLite. The hybrid retriever returns the top chunks for a question or a keyword search, optionally filtered by category. |
+| Semantic search | Hybrid score of BM25 (exact words), character n-gram TF-IDF (typos and word forms) and latent semantic analysis (related words). Russian and Kazakh words are expanded with English equivalents, so questions in all three languages find the English documents. Dense multilingual embeddings are planned (section 8). |
+| Retrieval-Augmented Generation | Google Gemini receives only the retrieved chunks and must cite them. If the model fails or cites nothing, an extractive answer is built from the source sentences. |
+| Question answering | POST /api/ask returns the answer, the answered flag, the confidence and the citations. The language is detected automatically (English, Russian, Kazakh); up to 6 previous turns are used for follow-up questions. |
+| Source-based responses | Every answer has [n] markers; each citation has the document title, section, category, original passage and the link to the official page. Below the confidence threshold (MIN_CONFIDENCE, 0.50 by default) the system refuses to answer. |
+
+Even the official pages sometimes give two wordings for the same rule (for example, the withdrawal fee timing and the scholarship grade threshold), so every answer links to the page it came from.
 
 ### 1.2 User / stakeholder requirements (user stories)
 
@@ -113,13 +133,13 @@ students), **Administrator** (knowledge manager who maintains the documents).
 | # | Definition | Category | How it is met / measured | Status |
 |---|---|---|---|---|
 | NFR1 | Retrieval shall take under 50 ms per question | Efficiency | Measured on the gold set (section 7.4): median 2.2 ms, 95th percentile 2.6 ms | Met |
-| NFR2 | A full answer (with the language model) shall come in under 5 s for 90% of questions | Efficiency | TODO(measure on the live site, e.g. 20 questions) | Not measured yet |
+| NFR2 | A full answer (with the language model) shall come in under 5 s for 90% of questions | Efficiency | Not measured on the live site; a separate end-to-end latency study is required | Not measured yet |
 | NFR3 | At least 90% of answers shall cite the correct official document | Reliability | Gold set: 91.8% (section 7.4) | Met |
 | NFR4 | At least 90% of off-topic questions shall be refused instead of answered | Reliability | Gold set: 91.7% (section 7.4) | Met |
 | NFR5 | Data shall be transferred over HTTPS; sessions shall use signed HttpOnly, SameSite=Lax cookies; no passwords shall be stored | Security | Render provides HTTPS; HMAC-SHA256 signed cookie; sign-in through Google only | Met |
 | NFR6 | Only `@sdu.edu.kz` accounts shall be able to sign in | Security | Google OAuth client of type *Internal* plus server check of the `hd` claim | Met |
 | NFR7 | One IP address shall not be able to exhaust the free model quota | Security | 20 questions per minute per IP, HTTP 429 above it (RATE_LIMIT_PER_MIN) | Met |
-| NFR8 | A new user shall get the first answer without help in under 1 minute, in at most 2 actions | Usability | Browser walkthrough: 1 action (suggested question) or 2 actions (typed question), under 1 s each | Met (automated); real users: TODO |
+| NFR8 | A new user shall get the first answer without help in under 1 minute, in at most 2 actions | Usability | Browser walkthrough: 1 action (suggested question) or 2 actions (typed question), under 1 s each | Met in automated walkthrough; human study: 2/4 completed the information-finding task in under 60 seconds (section 7.1.2); action counts were not separately verified |
 | NFR9 | The interface shall work on phones and desktops in current browsers and be installable | Portability | Mobile-first responsive layout, Progressive Web App (manifest + service worker), dark mode | Met |
 | NFR10 | All functions shall be available through a documented REST API | Integrity | 17 JSON endpoints, OpenAPI documentation at `/docs` | Met |
 | NFR11 | The service shall keep working when the language model is unavailable | Availability | Automatic fallback to the extractive answer builder (`test_ut_qa_5`) | Met |
@@ -132,9 +152,10 @@ students), **Administrator** (knowledge manager who maintains the documents).
 | IR1 | Implementation | The system shall run as one Docker container on any Linux server or cloud platform | Done: `Dockerfile`, `render.yaml` |
 | IR2 | Implementation | All configuration and secrets shall come from environment variables, never from the repository | Done (section 6.4) |
 | IR3 | Implementation | The initial knowledge base (21 SDU documents) shall be loaded automatically on start | Done: `data/docs/` is indexed at start-up |
-| IR4 | Transition | A pilot group of 3-5 students shall test the system before release | TODO(run the usability test of section 7.1.2) |
+| IR4 | Transition | A pilot group of 3-5 students shall test the system before release | Initial one-task study completed with four first-time users (section 7.1.2); broader testing remains planned |
 | IR5 | Transition | Administrators shall receive a short instruction on adding documents | Done: section 8.2 |
 | IR6 | Transition | Analytics and accounts shall be moved to a persistent database before university-wide use | Planned (section 8) |
+| IR7 | Transition | The SSC shall review the knowledge-base documents before real use | Pending SSC review |
 
 <!-- pagebreak -->
 
@@ -328,6 +349,8 @@ flowchart LR
     render -- HTTPS --> gis["Google tokeninfo"]
 ```
 
+Python and FastAPI were chosen because the whole retrieval stack (scikit-learn, NumPy) is available in one language and the API is documented automatically at /docs. SQLite keeps the deployment to one file. The hybrid retriever works offline without any model download, which makes the system reproducible on any laptop and cheap to host. Retrieval and answering sit behind small interfaces, so a dense-embedding retriever or another language model can be added without changing the API.
+
 ### 3.4 Main design decisions
 
 | Decision | Why | Trade-off |
@@ -509,13 +532,17 @@ many logged questions; one logged question has zero or more feedback records.
 
 <!-- pagebreak -->
 
+Index. The search index (BM25 statistics, TF-IDF matrices and LSA vectors) is not stored in the database. It is built in memory from the chunk table at start-up and after each document upload.
+
+Sources of the knowledge base. The first documents are paraphrases of public pages of sdu.edu.kz (Students Service Center page and FAQ, academic calendar, admission and scholarships page, assessment policy at oldpms.sdu.edu.kz, FIBAA accreditation report of SDU and the public description of the university), written on 2 December 2026. The corpus now has 21 documents and every document stores its source link. The texts must be checked by the SSC before real use (IR7).
+
 ## 5. Project UI Design
 
 ### 5.1 Design process
 
 1. **Wireframes (release 1).** Low-fidelity wireframes of the three key screens were drawn first to agree on the
    flows: asking a question, searching documents and the admin page.
-2. **Mock-ups in Figma.** TODO(add the Figma link and 1-2 sentences on what was designed there)
+2. **Mock-ups in Figma.** The team designed the [website](https://www.figma.com/design/nwMqBWYJhwNXFMAXv6PlRT/Untitled?node-id=0-1&t=ITKr3BEJ5KySPJn6-1) and [mobile version](https://www.figma.com/design/EtiKQeGwSt1hLDkZeyCzLj/Untitled?node-id=0-1&t=D069e2WAnhimtpCa-1) before implementing the interface.
 3. **Implemented interface (release 2-3).** Mobile-first redesign: most students open the hub on a phone, so the main
    actions are at the bottom (tab bar with a central Ask button), answers appear as chat bubbles with tappable
    source chips, and the same layout becomes a sidebar layout on a desktop.
@@ -582,12 +609,19 @@ Screenshots of the working system (taken automatically by the browser walkthroug
 │   ├── main.py
 │   ├── qa.py
 │   └── retrieval.py
+├── autopilot/
+│   ├── PROGRESS.md
+│   ├── PROMPT.md
+│   ├── TASKS.md
+│   └── runner.sh
 ├── data/
 │   ├── docs/
 │   │   └── … 21 Markdown documents
 ├── docs/
 │   └── DOCUMENTATION.md
 ├── docs_build/
+├── presentation/
+│   └── testing.html
 ├── scripts/
 │   ├── build_docs.py
 │   ├── calibrate.py
@@ -1062,7 +1096,7 @@ languages with the expected source document, plus off-topic questions that must 
 | Correct document among the cited sources | 91.8% |
 | Unanswerable (off-topic) questions | 12 |
 | Correctly refused | 91.7% |
-| Retrieval latency, median / 95th percentile | 2.2 ms / 2.6 ms |
+| Retrieval latency, median / 95th percentile | 2.2 ms / 2.5 ms |
 
 Questions the system still gets wrong:
 
@@ -1074,20 +1108,26 @@ Questions the system still gets wrong:
 
 <!-- pagebreak -->
 
+Limits of this evaluation. The gold set is small (49 answerable and 12 off-topic questions) and was written by the developers, the corpus has 21 documents, and the confidence threshold was tuned on this corpus. The results are good enough for a pilot but are not a proof for the whole university; the evaluation has to be repeated when the corpus grows.
+
+Readiness for a pilot. The tests show that the system is ready for a pilot with the SSC. Conditions: review of the corpus by the SSC (IR7), more usability sessions with the full seven-task protocol and SUS (section 7.1.2), and a persistent database before wider use (section 8).
+
 ## 8. Project Software Maintenance
 
 ### 8.1 Maintenance plan
 
 | # | Problem / activity | Solution | Expected results |
 |---|---|---|---|
-| 1 | SDU rules and the academic calendar change every semester | At the start of each semester the knowledge manager updates `data/docs/` (or uses the admin form) and re-runs the tests and the evaluation | Answers always follow the current rules |
+| 1 | SDU rules and the academic calendar change every semester | At the start of each semester the knowledge manager updates data/docs/ (or uses the admin form) and re-runs the tests and the evaluation | Answers always follow the current rules |
 | 2 | Some questions stay unanswered or get "not helpful" | Weekly review of the unanswered list and ratings in the admin analytics; add missing documents, FAQ entries and lexicon words | Answered rate and helpful rate grow |
 | 3 | The free host has a temporary disk: accounts, history and analytics are lost on redeploy | Move to a persistent database (Render disk, managed PostgreSQL or a university server) | No data loss; long-term analytics |
 | 4 | The free instance sleeps after 15 minutes | Paid plan or a university server; or a health check ping during the semester | Answers in seconds at any time |
-| 5 | Model or API changes (models get retired, quotas change) | The model name is a setting (`LLM_MODEL`); failures are logged and the extractive answer is used | No downtime when a model changes |
-| 6 | Secrets leak or expire | Keep keys only in Render environment variables; rotate `GEMINI_API_KEY`, `ADMIN_TOKEN` and `SESSION_SECRET` each semester or after a leak | Only the team controls the service |
-| 7 | Security and dependency updates | Monthly `pip install -U` in a branch, full test run, then deploy | Known vulnerabilities fixed |
+| 5 | Model or API changes (models get retired, quotas change) | The model name is a setting (LLM_MODEL); failures are logged and the extractive answer is used | No downtime when a model changes |
+| 6 | Secrets leak or expire | Keep keys only in Render environment variables; rotate GEMINI_API_KEY, ADMIN_TOKEN and SESSION_SECRET each semester or after a leak | Only the team controls the service |
+| 7 | Security and dependency updates | Monthly pip install -U in a branch, full test run, then deploy | Known vulnerabilities fixed |
 | 8 | Need for more features | Next releases: document versions and validity dates, FAQ editing in the admin page, PDF upload, integration with my.sdu.edu.kz, Telegram bot | Wider use by students and staff |
+| 9 | Cross-language search is based on words and a small RU/KK lexicon, not on meaning | Replace the LSA part by multilingual dense embeddings (Russian, Kazakh, English) and a vector index; keep BM25 for exact words; re-tune MIN_CONFIDENCE on an extended gold set of at least 200 questions | Correct document first for 95% or more of the questions on the extended gold set; fewer wrong refusals |
+| 10 | No backups, monitoring or automatic checks before a release | Daily backup of the SQLite file and the documents; monitoring of availability and response time; a CI pipeline that runs the 65 tests and the evaluation before every release | Availability of 99% or more during the semester; no release without passing tests |
 
 ### 8.2 Operating instructions
 
@@ -1140,3 +1180,5 @@ Diagrams are written in Mermaid inside this file (GitHub shows them directly) an
 |---|---|---|
 | 0.3 | 2 December 2026 | Draft for the progress review: requirements, planned architecture and data model |
 | 1.0 | 4 December 2026 | Full documentation of the working system: Gemini answers, Kazakh and Russian, FAQ, PWA redesign, Render deployment, sign-in with the SDU Google account, test results and evaluation |
+| 1.1 | 8 December 2026 | Integrated team additions: roles, Figma and video links, technology choices, knowledge-base notes and extended maintenance plan |
+| 1.2 | 8 December 2026 | Final consolidated documentation; confirmed four first-time users completed the medical-certificate task without help, recorded completion times and oral usability ratings (4.5/5); SUS was not administered |
