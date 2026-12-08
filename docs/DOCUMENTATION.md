@@ -920,27 +920,28 @@ checks the profile and sign-out.
 
 #### 7.1.2 Usability test with students
 
-Protocol (for 3-5 SDU students who have not seen the hub): the moderator gives the tasks below one by one without
-hints, notes the time, mistakes and comments; after the session each participant fills in the System Usability Scale
-(SUS) questionnaire. Success criterion: every task is completed without help; average SUS ≥ 70.
+Four first-time users took part in a moderated usability test conducted by Nurlykhan Kairat.
+Each participant received the same task: **"How to submit a medical certificate"** (US1.1).
+The success criterion was finding the requested information without moderator hints. All four participants
+completed the task without assistance. The results below were reported by the moderator.
 
-| # | Task given to the participant | Story |
-|---|---|---|
-| T1 | Find out what happens if you get an FX and how to retake it | US1.1, US1.2 |
-| T2 | Check in which official document this rule is written | US1.2, US2.2 |
-| T3 | Ask in Russian or Kazakh how to pay tuition through Kaspi | US1.3, US1.8 |
-| T4 | Ask a follow-up: "and what if I miss the deadline?" | US1.7 |
-| T5 | Find all documents about scholarships | US1.4 |
-| T6 | Sign in with your SDU account and open your history on another device | US1.10, US1.11 |
-| T7 | Tell the system whether the answer was helpful | US1.6 |
+| Participant | Completion time | Task completed | Moderator help | Verbal usability rating (1–5) |
+|---|---|---|---|---|
+| P1 | 25 seconds | Yes | None | 4 |
+| P2 | 53 seconds | Yes | None | 5 |
+| P3 | 80 seconds | Yes | None | 4 |
+| P4 | 85 seconds | Yes | None | 5 |
 
-| Participant | T1 | T2 | T3 | T4 | T5 | T6 | T7 | SUS | Main comments |
-|---|---|---|---|---|---|---|---|---|---|
-| P1 | TODO | | | | | | | | |
-| P2 | TODO | | | | | | | | |
-| P3 | TODO | | | | | | | | |
+**Results:** 4/4 participants completed the task (100%); completion times ranged from 25 to 85 seconds,
+with a mean of 60.75 seconds. The mean verbal usability rating was 4.5 out of 5.
+Participants gave their ratings orally after the task. These are overall usability ratings, not SUS scores;
+the ten-item System Usability Scale questionnaire was not administered.
 
-Problems found and fixes: TODO(fill in after the sessions).
+**Observations and limitations:** the moderator reported that task time included reading the information and
+waiting for the chatbot response. These components were not timed separately, so completion time must not be
+interpreted as chatbot response latency. This small study covers one task and does not establish usability
+for all workflows. No specific interface fixes were recorded from these sessions. A future round can cover
+additional tasks and use the full SUS questionnaire.
 
 ### 7.2 Unit and integration tests
 
